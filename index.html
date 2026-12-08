@@ -181,6 +181,9 @@ body.printing main{max-width:none;padding:0}
   .print-page table.t td.wrap{white-space:nowrap!important;max-width:300px;overflow:hidden;text-overflow:ellipsis}
   .print-page table.t td{max-width:300px;overflow:hidden;text-overflow:ellipsis}
 }
+
+.meeting-shell{display:grid;gap:16px}.meeting-head{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:20px 24px;border-top:5px solid #1757ac;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.meeting-head h2{font-size:26px;margin:4px 0;letter-spacing:-.04em}.meeting-eyebrow{font-size:11px;font-weight:700;letter-spacing:.15em;color:var(--accent)}.meeting-meta{font-size:12px;color:var(--text-secondary)}.meeting-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.meeting-kpis .kpi{padding:18px 16px}.meeting-kpis .v{font-size:32px}.meeting-kpis .l{font-size:13px}.meeting-kpis .s{white-space:normal}.meeting-dates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.meeting-dates .kpi{padding:14px 16px}.meeting-shell .card{padding:20px 24px}.meeting-note{font-size:12px;color:var(--text-secondary);line-height:1.5}.meeting-status{font-size:15px;font-weight:700;padding:8px 14px;border-radius:8px}.meeting-shell .chart text{font-size:12px}@media(max-width:800px){.meeting-kpis,.meeting-dates{grid-template-columns:repeat(2,minmax(0,1fr))}.meeting-kpis .v{font-size:25px}}@media print{.meeting-shell{gap:12px}.meeting-shell .meeting-head .btn{display:none}.meeting-shell .meeting-kpis .v{font-size:30px!important}.meeting-shell .meeting-head h2{font-size:24px}}
+
 </style>
 </head>
 <body>
@@ -194,7 +197,7 @@ body.printing main{max-width:none;padding:0}
     <input type="file" id="fileIn" accept=".xer,.XER" multiple class="hidden">
   </div>
   <div class="controls hidden" id="ctlRow">
-    <div class="ctl"><label>Period</label><div class="seg" id="granSeg"><button data-g="week">Weekly</button><button data-g="month">Monthly</button><button data-g="quarter">Quarterly</button><button data-g="year">Yearly</button></div></div>
+    <div class="ctl"><label>Period</label><div class="seg" id="granSeg"><button data-g="day">Daily</button><button data-g="week">Weekly</button><button data-g="month">Monthly</button><button data-g="quarter">Quarterly</button><button data-g="year">Yearly</button></div></div>
     <div class="ctl"><label>Progress weight</label><select id="basisSel"><option value="cost">Cost (budget)</option><option value="labour">Labour hours</option><option value="duration">Duration</option><option value="equal">Equal weight</option></select></div>
     <div class="ctl hidden" id="updWrap"><label>Data date (update)</label><select id="updSel"></select></div>
     <div class="ctl"><label>Unit</label><div class="ms" id="ms_unit"></div></div>
@@ -205,7 +208,7 @@ body.printing main{max-width:none;padding:0}
     <div class="ctl"><label>Chart labels</label><button class="btn" id="valBtn">🏷 Values: On</button></div>
   </div>
   <nav class="tabs hidden" id="tabRow">
-    <button data-t="exec">Executive Summary</button><button data-t="progress">Progress Analysis</button><button data-t="units">Unit Progress</button><button data-t="schedule">Schedule Performance</button><button data-t="cost">Cost Control</button><button data-t="resources">Resources</button><button data-t="period">Period Report</button><button data-t="data">Data &amp; Settings</button>
+    <button data-t="meeting">Daily Meeting</button><button data-t="exec">Executive Summary</button><button data-t="progress">Progress Analysis</button><button data-t="units">Unit Progress</button><button data-t="schedule">Schedule Performance</button><button data-t="cost">Cost Control</button><button data-t="resources">Resources</button><button data-t="period">Period Report</button><button data-t="data">Data &amp; Settings</button>
   </nav>
 </div>
 <main>
@@ -506,6 +509,7 @@ const ENG = (function () {
 
   // ---------- period bucketing ----------
   function periodOf(d, gran, weekEnd) {
+    if (gran === 'day') return {key:d,s:d,e:d};
     if (gran === 'week') { const off = (weekEnd - dow(d) + 7) % 7; const e = d + off; return { key: e, s: e - 6, e }; }
     const [y, m] = ymd(d);
     if (gran === 'month') { const s = Date.UTC(y, m, 1) / DAY, e = Date.UTC(y, m + 1, 1) / DAY - 1; return { key: s, s, e }; }
@@ -514,7 +518,7 @@ const ENG = (function () {
   }
   function periodLabel(p, gran) {
     const [y, m, d] = ymd(gran === 'week' ? p.e : p.s); const yy = String(y).slice(2);
-    if (gran === 'week') return String(d).padStart(2, '0') + '-' + MON[m] + '-' + yy;
+    if (gran === 'day' || gran === 'week') return String(d).padStart(2, '0') + '-' + MON[m] + '-' + yy;
     if (gran === 'month') return MON[m] + '-' + yy;
     if (gran === 'quarter') return 'Q' + (Math.floor(m / 3) + 1) + '-' + yy;
     return String(y);
@@ -917,7 +921,7 @@ const CH = (function () {
   const state = {
     files: [], projects: [], curKey: null, blKey: 'auto', ds: null, dims: null,
     gran: LS.get('gran', 'week'), basis: LS.get('basis', 'cost'), weekEnd: LS.get('weekEnd', 'auto'),
-    curSym: null, tab: LS.get('tab', 'exec'), filters: { unit: [], floor: [], disc: [], phase: [] },
+    curSym: null, tab: LS.get('tab', 'meeting'), filters: { unit: [], floor: [], disc: [], phase: [] },
     ganttDim: 'unit', resType: 'all', resMeasure: 'af', lookahead: 21, expanded: new Set(), cache: new Map()
   };
   const DIMKEYS = ['unit', 'floor', 'disc', 'phase'];
@@ -1086,8 +1090,8 @@ const CH = (function () {
   // ---------- UI helpers ----------
   function kpi(label, value, sub, c, title) { return '<div class="kpi"' + (title ? ' title="' + esc(title) + '"' : '') + '><div class="l">' + esc(label) + '</div><div class="v ' + (c || '') + '">' + value + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>'; }
   function card(id, title, hint, tools, cls) { return '<div class="card ' + (cls || '') + '"><div class="head"><div><h3>' + esc(title) + '</h3>' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>' + (tools ? '<div class="tools">' + tools + '</div>' : '') + '</div><div class="chart" id="' + id + '"></div></div>'; }
-  const granName = () => ({ week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' })[state.gran];
-  const granAdj = () => ({ week: 'weekly', month: 'monthly', quarter: 'quarterly', year: 'yearly' })[state.gran];
+  const granName = () => ({ day: 'Day', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' })[state.gran];
+  const granAdj = () => ({ day: 'daily', week: 'weekly', month: 'monthly', quarter: 'quarterly', year: 'yearly' })[state.gran];
   function periodTitle(i) { const p = V.periods[i]; if (!p) return ''; return (state.gran === 'week' ? 'Week ending ' + F(p.e) : p.label + ' (' + F(p.s) + ' – ' + F(p.e) + ')') + (i === V.ia ? ' · values at data date ' + F(V.ds.dd.d) : i > V.ia ? ' · forecast' : ''); }
   function csvDownload(name, rows) {
     const s = rows.map(r => r.map(c => { const v = c == null ? '' : String(c); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n');
@@ -1200,22 +1204,22 @@ const CH = (function () {
   function refresh() { clearTimeout(refreshT); refreshT = setTimeout(() => renderTab(), 60); }
 
   function render() { renderHeader(); if (state.ds) renderTab(); }
-  const PRINT_TABS = [['exec', 'Executive Summary'], ['progress', 'Progress Analysis'], ['units', 'Unit Progress'], ['schedule', 'Schedule Performance'], ['cost', 'Cost Control'], ['resources', 'Resources'], ['period', 'Period Report']];
+  const PRINT_TABS = [['meeting','Daily Meeting'],['exec', 'Executive Summary'], ['progress', 'Progress Analysis'], ['units', 'Unit Progress'], ['schedule', 'Schedule Performance'], ['cost', 'Cost Control'], ['resources', 'Resources'], ['period', 'Period Report']];
   function printHeader(title, n, tot) {
     const ds = state.ds, p = ds.cur.proj, wbsRoot = [...ds.M.wbs.values()].find(w => w.proj_node_flag === 'Y');
     const cp = V.periods[V.ia]; const g = granName();
     const perLbl = state.gran === 'week' ? 'Week ending ' + F(cp.e) : cp.label + ' (' + F(cp.s) + ' – ' + F(cp.e) + ')';
     const fl = DIMKEYS.filter(k => state.filters[k].length).map(k => DIMLABEL[k] + ': ' + state.filters[k].join(', ')).join(' · ');
-    return '<div class="print-head"><div class="ph-l"><div class="t1">' + esc((p.proj_short_name || '') + (wbsRoot ? ' — ' + wbsRoot.wbs_name : '')) + '</div><div class="t2">' + ({ week: 'Weekly', month: 'Monthly', quarter: 'Quarterly', year: 'Yearly' })[state.gran] + ' Progress Report · ' + esc(title) + '</div><div class="t3">' + (fl ? 'Filter: ' + esc(fl) : 'Whole project (no filters)') + ' · progress weight: ' + basisLabel() + '</div></div>' +
+    return '<div class="print-head"><div class="ph-l"><div class="t1">' + esc((p.proj_short_name || '') + (wbsRoot ? ' — ' + wbsRoot.wbs_name : '')) + '</div><div class="t2">' + ({ day: 'Daily', week: 'Weekly', month: 'Monthly', quarter: 'Quarterly', year: 'Yearly' })[state.gran] + ' Progress Report · ' + esc(title) + '</div><div class="t3">' + (fl ? 'Filter: ' + esc(fl) : 'Whole project (no filters)') + ' · progress weight: ' + basisLabel() + '</div></div>' +
       '<div class="ph-r"><div>Data date<b>' + F(ds.dd.d) + '</b></div><div>Reporting ' + g.toLowerCase() + '<b>' + esc(perLbl) + '</b></div><div>Baseline<b>' + esc(ds.blP ? ds.blP.name : 'Planned dates') + '</b></div><div>Page<b>' + n + ' / ' + tot + '</b></div></div></div>';
   }
   function preparePrint() {
     state.printing = true; CH.opts.hScale = 0.72; document.body.classList.add('printing');
     computeView();
     const dash = $('dash'); dash.innerHTML = '';
-    const fns = { exec: tabExec, progress: tabProgress, units: tabUnits, schedule: tabSchedule, cost: tabCost, resources: tabResources, period: tabPeriod };
+    const fns = { meeting: tabMeeting, exec: tabExec, progress: tabProgress, units: tabUnits, schedule: tabSchedule, cost: tabCost, resources: tabResources, period: tabPeriod };
     const pages = [];
-    PRINT_TABS.forEach(([t, title], i) => {
+    (state.tab === 'meeting' ? [['meeting','Daily Meeting']] : PRINT_TABS).forEach(([t, title], i) => {
       const sec = document.createElement('section'); sec.className = 'print-page';
       const body = document.createElement('div'); sec.appendChild(body); dash.appendChild(sec);
       fns[t](body);
@@ -1246,7 +1250,7 @@ const CH = (function () {
     if (!state.ds) return;
     computeView();
     const v = $('dash'); v.innerHTML = '';
-    const fns = { exec: tabExec, progress: tabProgress, units: tabUnits, schedule: tabSchedule, cost: tabCost, resources: tabResources, period: tabPeriod, data: tabData };
+    const fns = { meeting: tabMeeting, exec: tabExec, progress: tabProgress, units: tabUnits, schedule: tabSchedule, cost: tabCost, resources: tabResources, period: tabPeriod, data: tabData };
     (fns[state.tab] || tabExec)(v);
   }
 
@@ -1272,6 +1276,27 @@ const CH = (function () {
     CH.hbar(el, { cats: ms.map(x => x[0]), series: [{ name: 'Planned %', color: '--s-plan', values: ms.map(x => x[1].planned || 0) }, { name: 'Actual %', color: '--s-act', values: ms.map(x => x[1].actual || 0) }], fmt: (v, ax) => ax ? (v * 100).toFixed(0) + '%' : pct(v), max: 1, extraTip: i => [{ name: 'Variance', color: 'transparent', v: ms[i][1].var, fmt: v => (v >= 0 ? '+' : '') + pct(v) }, { name: 'SPI', color: 'transparent', v: ms[i][1].spi, fmt: ratio }] });
   }
   function groupBy(acts, k) { const m = new Map(); acts.forEach(a => { const v = a._dv[k]; let l = m.get(v); if (!l) m.set(v, l = []); l.push(a); }); return m; }
+
+
+  function tabMeeting(v) {
+    const K=V.K, ds=V.ds, R=V.R, cut=ds.ddCut, W=K.W, hasBL=!!ds.blP;
+    const valid=W>0, planned=valid?K.planned:null, actual=valid?K.actual:null, variance=valid?K.var:null;
+    const pp=x=>x==null?'—':(x>0?'+':'')+(x*100).toFixed(2)+' pp';
+    const status=!valid?'No weighted scope':!hasBL?'Baseline not verified':K.var < -0.00005?'Behind plan':K.var > 0.00005?'Ahead of plan':'On plan';
+    const scope=DIMKEYS.filter(k=>state.filters[k].length).map(k=>DIMLABEL[k]+': '+state.filters[k].join(', ')).join(' · ')||'Whole project';
+    v.innerHTML='<div class="meeting-shell"><div class="meeting-head"><div><div class="meeting-eyebrow">TURNAROUND / PROJECT CONTROLS</div><h2>Daily Progress Meeting</h2><div class="meeting-meta">'+esc(ds.cur.name)+' · '+esc(scope)+' · '+esc(basisLabel())+' weighted</div><div class="meeting-meta">P6 data date: <b>'+F(ds.dd.d)+'</b> · Reporting through '+F(cut-1)+'</div></div><div><span class="meeting-status '+(!valid||!hasBL?'bg-warn':K.var<-.00005?'bg-bad':'bg-good')+'">'+status+'</span> <button class="btn" id="meetingPrint">Print meeting / PDF</button></div></div>'+
+      '<div class="meeting-kpis">'+kpi(hasBL?'Baseline planned':'Planned (fallback)',pct(planned,2),'Cumulative at data date')+kpi('Actual progress',pct(actual,2),'From P6 activity completion')+kpi('Progress variance',pp(variance),'Actual minus planned',valid?cls(K.var):'')+kpi('SPI',valid?ratio(K.spiP):'—','Actual / planned')+'</div>'+
+      '<div class="meeting-dates">'+kpi(hasBL?'Baseline start':'Planned start',F(K.blStart))+kpi(hasBL?'Baseline finish':'Planned finish',F(K.blFinish))+kpi('Current forecast finish',F(K.fcstFinish))+kpi('Finish variance',K.finVarCD==null?'—':(K.finVarCD<0?Math.abs(K.finVarCD)+'d late':K.finVarCD>0?K.finVarCD+'d early':'On date'),'Calendar days',K.finVarCD<0?'bad':'')+'</div>'+
+      card('meetingCurve','Daily cumulative progress | baseline vs actual','Daily resolution · dashed vertical marker = reporting cutoff · hover for date and progress','<select id="meetingRange"><option value="all">Full project</option><option value="30">Last 30 reporting days</option><option value="14">Last 14 reporting days</option><option value="7">Last 7 reporting days</option></select>')+
+      '<div class="meeting-note">'+(hasBL?'Baseline: '+esc(ds.blP.name):'<b>Warning: no confirmed baseline loaded. Planned dates are used as fallback; do not treat variance as contractual baseline variance.</b>')+'<br>Historical actual line is reconstructed from activity progress and dates, not measured daily records. Current cumulative actual is taken from the loaded XER. Daily status follows the existing engine’s date cutoff convention, not the computer date.</div></div>';
+    const draw=()=>{
+      const range=$('meetingRange').value, end=range==='all'?R.lo+R.N-1:cut-1, start=range==='all'?Math.min(K.blStart??cut-1,K.start??cut-1,cut-1):cut-Number(range);
+      let p=0,a=0; const labels=[],pv=[],av=[]; let idx=-1; const dates=[];
+      for(let i=0;i<R.N;i++){const d=R.lo+i;p+=R.S.pW[i];a+=R.S.aW[i];if(d<start||d>end)continue;dates.push(d);labels.push(F(d));pv.push(valid?p/W:null);av.push(valid&&d<cut?a/W:null);if(d===cut-1){idx=labels.length-1;pv[idx]=planned;av[idx]=actual;}}
+      CH.line($('meetingCurve'),{labels,series:[{name:hasBL?'Baseline planned':'Planned fallback',color:'--s-plan',values:pv},{name:'Actual (historical estimate)',color:'--s-act',values:av}],fmt:pctAxis,yRange:[0,1],ddIdx:idx,height:360,tipTitle:i=>F(dates[i])+(i===idx?' · status cutoff':'')});
+    };
+    $('meetingRange').onchange=draw; $('meetingPrint').onclick=()=>printAll(); draw();
+  }
 
   // ---------- TAB: Executive summary ----------
   function tabExec(v) {
@@ -1411,7 +1436,7 @@ const CH = (function () {
     const K = V.K;
     v.innerHTML = '<div class="kpis">' + kpi('BAC', money(K.BAC), 'baseline budget') + kpi('PV', money(K.PV), 'planned value at DD') + kpi('EV', money(K.EV), 'BAC × % complete') + kpi('AC', money(K.AC), 'actual cost to date') + kpi('SV', money(K.SV), 'EV − PV', cls(K.SV)) + kpi('CV', money(K.CV), 'EV − AC', cls(K.CV)) + kpi('SPI (cost)', ratio(K.SPI), 'EV ÷ PV', idxCls(K.SPI)) + kpi('CPI', ratio(K.CPI), 'EV ÷ AC', idxCls(K.CPI)) +
       kpi('ETC (P6)', money(K.ETC), 'remaining cost') + kpi('EAC (P6)', money(K.EAC), 'AC + ETC') + kpi('VAC', money(K.VAC), 'BAC − EAC', cls(K.VAC)) + kpi('TCPI', ratio(K.TCPI), '(BAC−EV) ÷ (BAC−AC)', K.TCPI > 1.05 ? 'bad' : '') + kpi('Cost % spent', pct(K.spent), 'AC ÷ BAC') + kpi('Current budget', money(K.budget), 'update budgeted cost') + '</div>' +
-      '<div class="grid g2">' + card('cEV', 'Earned value S-curve (cumulative, ' + granAdj() + ')', 'PV = baseline cost spread · EV = earned against baseline · forecast = AC + remaining cost') + card('cCF', granName() + 'ly cash flow – baseline vs actual vs forecast', 'Cost per period') + '</div>' +
+      '<div class="grid g2">' + card('cEV', 'Earned value S-curve (cumulative, ' + granAdj() + ')', 'PV = baseline cost spread · EV = earned against baseline · forecast = AC + remaining cost') + card('cCF', (granAdj()[0].toUpperCase()+granAdj().slice(1)) + ' cash flow – baseline vs actual vs forecast', 'Cost per period') + '</div>' +
       '<div style="margin-top:14px">' + card('tC', 'Cost performance by ' + DIMLABEL.unit.toLowerCase() + ' / ' + DIMLABEL.phase.toLowerCase(), 'Click + to drill down', csvBtn('tC', 'cost_performance')) + '</div>';
     const ia = V.ia; const cpv = cum(V.b.blC), cev = cum(V.b.evC), cac = cum(V.b.acC); if (ia >= 0) cpv[ia] = V.K.PV;
     let s = cac[ia] || 0; const cf = V.b.rmC.map((x, i) => { if (i < ia) return null; s += x; return i === ia ? cac[ia] + x : s; });
@@ -1484,10 +1509,10 @@ const CH = (function () {
     const compl = V.R.acts.filter(a => !a.isLOE && inP(a.aF, cp.s, cut)), started = V.R.acts.filter(a => !a.isLOE && inP(a.aS, cp.s, cut));
     const plannedFinishThis = V.R.acts.filter(a => !a.isLOE && a.blFinish && a.blFinish.d >= cp.s && a.blFinish.d < cut);
     const g = granName().toLowerCase();
-    v.innerHTML = '<div class="banner" style="background:var(--accent-soft);color:var(--text-primary)"><div>📅</div><div><b>Reporting ' + g + ':</b> ' + esc(periodTitle(ia).replace(' · data date period', '')) + ' — progress counted up to the data date ' + F(V.ds.dd.d) + (cut - 1 < cp.e ? ' (period still open: ' + (cp.e - cut + 1) + ' day(s) after data date)' : '') + '. Switch Week / Month / Quarter / Year above.</div></div>' +
+    v.innerHTML = '<div class="banner" style="background:var(--accent-soft);color:var(--text-primary)"><div>📅</div><div><b>Reporting ' + g + ':</b> ' + esc(periodTitle(ia).replace(' · data date period', '')) + ' — progress counted up to the data date ' + F(V.ds.dd.d) + (cut - 1 < cp.e ? ' (period still open: ' + (cp.e - cut + 1) + ' day(s) after data date)' : '') + '. Switch Day / Week / Month / Quarter / Year above.</div></div>' +
       '<div class="kpis">' + kpi('This ' + g + ' planned', pct(thisPl, 2)) + kpi('This ' + g + ' actual', pct(thisAc, 2)) + kpi('This ' + g + ' variance', (thisAc - thisPl >= 0 ? '+' : '') + pct(thisAc - thisPl, 2), '', cls(thisAc - thisPl)) + kpi('Last ' + g + ' actual', pct(lastAc, 2), 'planned ' + pct(lastPl, 2)) + kpi('Next ' + g + ' planned (BL)', pct(nextPl, 2), 'forecast ' + pct(nextFc, 2)) + kpi('Labour hrs this ' + g, hrs(labThis)) + kpi('Cost this ' + g, money(costThis)) + kpi('Completed this ' + g, compl.length, started.length + ' started · ' + plannedFinishThis.length + ' planned to finish') + '</div>' +
-      '<div class="grid g2">' + card('cPP', granName() + 'ly progress – planned vs actual (% of total weight)', 'Hover for values') + card('tPS', granName() + 'ly progress register', 'Per period and cumulative · the open data-date period is measured up to the data date', csvBtn('tPS', granAdj() + '_progress')) + '</div>' +
-      '<div class="grid g2 pr-stack" style="margin-top:14px">' + card('tLA', 'Look-ahead – in progress + starting within the next ' + state.lookahead + ' days', 'Dates from the current schedule', '<select id="laSel">' + [14, 21, 28, 42, 60, 90].map(d => '<option value="' + d + '"' + (d === state.lookahead ? ' selected' : '') + '>' + d + ' days</option>').join('') + '</select>' + searchBox('tLA') + csvBtn('tLA', 'lookahead')) + card('tCP', 'Completed this ' + g, compl.length + ' activities', csvBtn('tCP', 'completed_this_period')) + '</div>';
+      '<div class="grid g2">' + card('cPP', (granAdj()[0].toUpperCase()+granAdj().slice(1)) + ' progress – planned vs actual (% of total weight)', 'Hover for values') + card('tPS', (granAdj()[0].toUpperCase()+granAdj().slice(1)) + ' progress register', 'Per period and cumulative · the open data-date period is measured up to the data date', csvBtn('tPS', granAdj() + '_progress')) + '</div>' +
+      '<div class="grid g2 pr-stack" style="margin-top:14px">' + card('tLA', 'Look-ahead – in progress + starting within the next ' + state.lookahead + ' days', 'Dates from the current schedule', '<select id="laSel">' + [1, 2, 3, 7, 14, 21, 28, 42, 60, 90].map(d => '<option value="' + d + '"' + (d === state.lookahead ? ' selected' : '') + '>' + d + ' days</option>').join('') + '</select>' + searchBox('tLA') + csvBtn('tLA', 'lookahead')) + card('tCP', 'Completed this ' + g, compl.length + ' activities', csvBtn('tCP', 'completed_this_period')) + '</div>';
     periodBars($('cPP'), false);
     // register
     const cpw = cum(V.b.pW), caw = cum(V.b.aW);
