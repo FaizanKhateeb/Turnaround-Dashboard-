@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnaround Project Controls Dashboard</title>
+<style>:root{
+  color-scheme:light;
+  --bg:#f4f5f7;--surface-1:#ffffff;--surface-2:#f8f9fb;--border:#e3e5ea;--grid:#eceef2;
+  --text-primary:#191919;--text-secondary:#5f6470;--text-muted:#8a8f99;
+  --accent:#1757ac;--accent-soft:#e8f0fb;
+  --s-plan:#257de0;--s-act:#f47230;--s-fcst:#00b894;--s-4:#f2a600;--s-5:#ee7fac;--s-6:#008a17;
+  --good:#0a7f2e;--good-bg:#e6f4ea;--warn:#a15c00;--warn-bg:#fff4e0;--bad:#c0262d;--bad-bg:#fdecec;
+  --heat-0:#f2f6fc;--heat-1:#1757ac;--axis:#b9bec8;--card-shadow:0 1px 2px rgba(16,24,40,.06),0 6px 18px rgba(16,24,40,.09);
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#121417;--surface-1:#1b1e23;--surface-2:#22262c;--border:#2f343c;--grid:#2a2e35;
+  --text-primary:#efefef;--text-secondary:#a3a9b3;--text-muted:#7c828c;
+  --accent:#6aabf1;--accent-soft:#1d2a3d;
+  --s-plan:#338ced;--s-act:#e76624;--s-fcst:#00a888;--s-4:#d28e05;--s-5:#e24d8b;--s-6:#0aac23;
+  --good:#4cc675;--good-bg:#173323;--warn:#f0b04a;--warn-bg:#3a2c12;--bad:#ff7a7f;--bad-bg:#3b1a1c;
+  --heat-0:#20252c;--heat-1:#6aabf1;--axis:#4a505a;--card-shadow:0 6px 18px rgba(0,0,0,.35);
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text-primary);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}
+.hidden{display:none!important}
+/* header */
+.top{position:sticky;top:0;z-index:30;background:var(--surface-1);border-bottom:1px solid var(--border)}
+.bar{display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;min-width:0;margin-right:auto;flex:1 1 320px}
+.brand h1{font-size:16px;margin:0;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.brand .sub{color:var(--text-secondary);font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.chip b{color:var(--text-primary);font-weight:600}
+.chip.warn{background:var(--warn-bg);border-color:transparent;color:var(--warn)}
+.chip.ok{background:var(--good-bg);border-color:transparent;color:var(--good)}
+.btn{border:1px solid var(--border);background:var(--surface-1);border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#0b1220}
+.btn.sm{padding:3px 9px;font-size:12px}
+.controls{display:flex;gap:10px;align-items:flex-end;padding:8px 18px 10px;flex-wrap:wrap;border-top:1px solid var(--border);background:var(--surface-1)}
+.ctl{display:flex;flex-direction:column;gap:3px}
+.ctl>label{font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:5px 12px;cursor:pointer;border-right:1px solid var(--border)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .seg button.on{color:#0b1220}
+select,.ms>button,input[type=text],input[type=number]{border:1px solid var(--border);background:var(--surface-1);border-radius:8px;padding:5px 8px;min-height:30px}
+/* multi select */
+.ms{position:relative}
+.ms>button{min-width:150px;max-width:210px;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:22px;position:relative}
+.ms>button:after{content:"▾";position:absolute;right:8px;color:var(--text-muted)}
+.ms .pop{position:absolute;top:calc(100% + 4px);left:0;z-index:50;background:var(--surface-1);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:6px;min-width:260px;max-height:340px;overflow:auto}
+.ms .pop label{display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.ms .pop label:hover{background:var(--surface-2)}
+.ms .pop .acts{display:flex;gap:6px;padding:4px 4px 6px;border-bottom:1px solid var(--border);margin-bottom:4px}
+/* tabs */
+.tabs{display:flex;gap:2px;padding:0 14px;overflow-x:auto;background:var(--surface-1);border-top:1px solid var(--border)}
+.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--text-secondary);border-bottom:2px solid transparent;white-space:nowrap;font-weight:500}
+.tabs button.on{color:var(--text-primary);border-bottom-color:var(--accent)}
+main{padding:16px 18px 40px;max-width:1680px;margin:0 auto}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:10px;margin-bottom:14px;background:var(--warn-bg);color:var(--warn);font-size:12.5px}
+.banner b{color:inherit}
+.banner .x{margin-left:auto}
+/* grid */
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g32{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+@media (max-width:1100px){.g2,.g3,.g32{grid-template-columns:1fr}}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:16px 18px 14px;box-shadow:var(--card-shadow);min-width:0;position:relative}
+.card:has(svg):before{content:'';position:absolute;left:18px;right:18px;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--accent);opacity:.85}
+.card .chart>svg,.card .chart .gantt-wrap{margin-top:4px}
+.card h3{margin:0 0 2px;font-size:14.5px;font-weight:680;letter-spacing:-.01em}
+.card .hint{color:var(--text-secondary);font-size:12px;margin-bottom:8px}
+.card .head{display:flex;align-items:flex-start;gap:10px;margin-bottom:6px}
+.card .head .tools{margin-left:auto;display:flex;gap:6px;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:10px 12px;box-shadow:var(--card-shadow);min-width:0;border-left:4px solid var(--accent)}
+.kpi .l{font-size:11.5px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-size:21px;font-weight:650;letter-spacing:-.02em;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .badge{font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;margin-left:4px;vertical-align:3px}
+.good{color:var(--good)}.bad{color:var(--bad)}.warnc{color:var(--warn)}
+.bg-good{background:var(--good-bg);color:var(--good)}.bg-bad{background:var(--bad-bg);color:var(--bad)}.bg-warn{background:var(--warn-bg);color:var(--warn)}
+.sec-title{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary);margin:18px 0 8px;font-weight:600}
+/* charts */
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{fill:var(--text-secondary);font-size:11.5px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--text-primary);margin:4px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:16px;height:4px;border-radius:2px}
+.legend i.sq{width:10px;height:10px;border-radius:3px}
+.legend i.dash{background:none!important;border-top:2px dashed;height:0;width:16px}
+.tip{position:fixed;z-index:100;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.16);padding:8px 10px;font-size:12px;min-width:150px;display:none}
+.tip .t{font-weight:600;margin-bottom:4px}
+.tip .r{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.tip .r span:first-child{display:inline-flex;align-items:center;gap:6px;color:var(--text-secondary)}
+.tip .r b{font-variant-numeric:tabular-nums;font-weight:600}
+.tip i{width:9px;height:9px;border-radius:2px;display:inline-block}
+/* tables */
+.tbl-wrap{overflow:auto;max-height:520px;border:1px solid var(--border);border-radius:10px}
+table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
+table.t th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-weight:600;color:var(--text-secondary);padding:7px 9px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;z-index:1}
+table.t td{padding:6px 9px;border-bottom:1px solid var(--grid);white-space:nowrap;font-variant-numeric:tabular-nums}
+table.t td.wrap{white-space:normal;min-width:220px}
+table.t td.n,table.t th.n{text-align:right}
+table.t tr:hover td{background:var(--surface-2)}
+table.t tr.l0 td{font-weight:600}
+table.t tr.tot td{font-weight:650;background:var(--surface-2);position:sticky;bottom:0}
+.tg{cursor:pointer;display:inline-block;width:16px;color:var(--text-muted)}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:11.5px;font-weight:600}
+.bar-cell{position:relative;min-width:90px}
+.bar-cell .bk{position:absolute;left:9px;right:9px;top:50%;height:6px;margin-top:-3px;background:var(--grid);border-radius:3px}
+.bar-cell .fl{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.bar-cell span{position:relative}
+.search{min-width:220px}
+/* empty state */
+.drop{max-width:760px;margin:60px auto;text-align:center;background:var(--surface-1);border:2px dashed var(--border);border-radius:16px;padding:44px 30px}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop h2{margin:0 0 8px;font-size:20px}
+.drop p{color:var(--text-secondary);margin:6px 0}
+.drop ul{text-align:left;color:var(--text-secondary);display:inline-block;margin:14px 0 18px}
+.loading{position:fixed;inset:0;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;z-index:200}
+.loading div{background:var(--surface-1);padding:16px 22px;border-radius:12px;box-shadow:var(--shadow)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:12.5px}
+.kv div:nth-child(odd){color:var(--text-secondary)}
+.def{font-size:12.5px;color:var(--text-secondary)}
+.def dt{color:var(--text-primary);font-weight:600;margin-top:8px}
+.def dd{margin:2px 0 0}
+.gantt-wrap{overflow:auto;max-height:560px}
+.foot{color:var(--text-muted);font-size:11.5px;margin-top:20px;text-align:center}
+
+/* ---------- print (A3 landscape, all pages) ---------- */
+.print-head{display:none}
+body.printing #dash{width:1500px}
+.print-page{width:1500px}
+body.printing main{max-width:none;padding:0}
+.print-page .print-head{display:flex}
+.print-head{align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:3px solid var(--accent);padding:0 0 8px;margin:0 0 14px}
+.print-head .ph-l .t1{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-secondary)}
+.print-head .ph-l .t2{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.print-head .ph-l .t3{font-size:12.5px;color:var(--text-secondary)}
+.print-head .ph-r{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.print-head .ph-r div{border:1px solid var(--border);border-radius:8px;padding:5px 10px;font-size:11.5px;color:var(--text-secondary);background:var(--surface-2)}
+.print-head .ph-r b{display:block;font-size:14px;color:var(--text-primary)}
+@page{size:A3 landscape;margin:7mm}
+@media print{
+  html,body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .top,.banner,.foot,.tools,.loading,.tip,#emptyView{display:none!important}
+  main{padding:0!important;max-width:none!important}
+  .print-page{page-break-after:always;break-after:page}
+  .print-page:last-child{page-break-after:auto;break-after:auto}
+  .card,.kpi{break-inside:avoid;page-break-inside:avoid}
+  .kpis{grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:8px!important;margin-bottom:10px!important}
+  .kpi{padding:7px 10px!important}.kpi .v{font-size:18px!important}.kpi .l,.kpi .s{font-size:10.5px!important}
+  .grid{gap:10px!important}.card{padding:10px 14px 8px!important}.card .hint{margin-bottom:2px!important}
+  .print-page{width:1500px!important;overflow:hidden}
+  .tbl-wrap{overflow:hidden!important}
+  table.t{font-size:11px!important}table.t td,table.t th{padding:2px 7px!important;line-height:1.35}
+  .print-head{margin-bottom:8px!important;padding-bottom:5px!important}
+  .print-page .grid[style*=margin-top]{margin-top:10px!important}
+  table.t td.wrap{min-width:0!important}
+  .chart text{font-size:11px}
+  .tbl-wrap,.gantt-wrap{max-height:none!important;overflow:visible!important}
+  table.t th{position:static}
+  table.t tr.tot td{position:static}
+  table.t td[style*="sticky"],table.t th[style*="sticky"]{position:static!important}
+  tr{break-inside:avoid}
+  .g2,.g3,.g32{display:grid!important}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .g32{grid-template-columns:minmax(0,3fr) minmax(0,2fr)!important}
+  .g2.pr-stack{grid-template-columns:7fr 3fr!important}
+  .print-page table.t td.wrap{white-space:nowrap!important;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+  .print-page table.t td{max-width:300px;overflow:hidden;text-overflow:ellipsis}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="bar">
+    <div class="brand"><h1 id="projTitle">Turnaround Project Controls Dashboard</h1><div class="sub" id="projSub"></div></div>
+    <div id="chips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    <button class="btn primary" id="loadBtn">⬆ Load P6 XER</button>
+    <button class="btn" id="printBtn" title="Print all pages on A3 / save as PDF">⎙ Print A3 report</button>
+    <button class="btn" id="themeBtn" title="Light / dark theme">◐ Theme</button>
+    <input type="file" id="fileIn" accept=".xer,.XER" multiple class="hidden">
+  </div>
+  <div class="controls hidden" id="ctlRow">
+    <div class="ctl"><label>Period</label><div class="seg" id="granSeg"><button data-g="week">Weekly</button><button data-g="month">Monthly</button><button data-g="quarter">Quarterly</button><button data-g="year">Yearly</button></div></div>
+    <div class="ctl"><label>Progress weight</label><select id="basisSel"><option value="cost">Cost (budget)</option><option value="labour">Labour hours</option><option value="duration">Duration</option><option value="equal">Equal weight</option></select></div>
+    <div class="ctl hidden" id="updWrap"><label>Data date (update)</label><select id="updSel"></select></div>
+    <div class="ctl"><label>Unit</label><div class="ms" id="ms_unit"></div></div>
+    <div class="ctl"><label>Equipment / Level</label><div class="ms" id="ms_floor"></div></div>
+    <div class="ctl"><label>Discipline</label><div class="ms" id="ms_disc"></div></div>
+    <div class="ctl"><label>Phase</label><div class="ms" id="ms_phase"></div></div>
+    <div class="ctl"><label>&nbsp;</label><button class="btn" id="resetF">Reset filters</button></div>
+    <div class="ctl"><label>Chart labels</label><button class="btn" id="valBtn">🏷 Values: On</button></div>
+  </div>
+  <nav class="tabs hidden" id="tabRow">
+    <button data-t="exec">Executive Summary</button><button data-t="progress">Progress Analysis</button><button data-t="units">Unit Progress</button><button data-t="schedule">Schedule Performance</button><button data-t="cost">Cost Control</button><button data-t="resources">Resources</button><button data-t="period">Period Report</button><button data-t="data">Data &amp; Settings</button>
+  </nav>
+</div>
+<main>
+  <div class="banner hidden" id="banner"></div>
+  <div id="emptyView" class="drop">
+    <h2>Load your Primavera P6 schedule</h2>
+    <p>Drop one or more <b>.xer</b> files here, or click the button.</p>
+    <ul>
+      <li>The <b>update</b> XER (with progress and data date)</li>
+      <li>The <b>baseline</b> – either included in the same XER export, or as a separate XER (load both together)</li>
+      <li>Several updates can be loaded together to switch data dates and see the trend</li>
+    </ul><br>
+    <button class="btn primary" id="emptyLoad">⬆ Choose XER file(s)</button>
+    <p style="margin-top:16px;font-size:12px">Everything is calculated inside your browser – the file is not uploaded anywhere.</p>
+  </div>
+  <div id="dash" class="hidden"></div>
+  <div class="foot">Turnaround Project Controls Dashboard · calculations run locally from the XER data</div>
+</main>
+<div class="loading hidden" id="loading"><div>Loading…</div></div>
+<script>/* ===== P6 XER engine: parsing, calendars, baseline matching, time-phasing, KPIs ===== */
+const ENG = (function () {
+  'use strict';
+  // ---------- XER parsing ----------
+  function decode(buf) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+  }
+  function parseXER(text) {
+    const T = {}; let cur = null, flds = null;
+    const lines = text.split(/\r?\n/);
+    let header = null;
+    for (let i = 0; i < lines.length; i++) {
+      const L = lines[i];
+      if (!L) continue;
+      const c = L.charCodeAt(0);
+      if (c !== 37 && L.startsWith('ERMHDR')) { header = L.split('\t'); continue; }
+      if (L.startsWith('%T\t')) { cur = L.slice(3).trim(); T[cur] = T[cur] || []; flds = null; }
+      else if (L.startsWith('%F\t')) { flds = L.slice(3).split('\t'); }
+      else if (L.startsWith('%R\t') && cur && flds) {
+        const v = L.slice(3).split('\t'); const o = {};
+        for (let k = 0; k < flds.length; k++) o[flds[k]] = v[k] === undefined ? '' : v[k];
+        T[cur].push(o);
+      }
+    }
+    if (!T.PROJECT || !T.TASK) throw new Error('This file does not look like a Primavera P6 XER export (PROJECT/TASK tables missing).');
+    T._header = header;
+    return T;
+  }
+
+  // ---------- dates ----------
+  const DAY = 86400000;
+  function pd(s) { // "YYYY-MM-DD HH:MM" -> {d: dayNumber, h: hour}
+    if (!s) return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(s);
+    if (!m) return null;
+    return { d: Date.UTC(+m[1], +m[2] - 1, +m[3]) / DAY, h: m[4] ? (+m[4] + (+m[5]) / 60) : 0 };
+  }
+  const dow = d => ((d % 7) + 11) % 7; // 0=Sun (1970-01-01 was Thursday)
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function ymd(d) { const t = new Date(d * DAY); return [t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()]; }
+  function fmtDay(d) { if (d == null || !isFinite(d)) return '—'; const [y, m, dd] = ymd(d); return String(dd).padStart(2, '0') + '-' + MON[m] + '-' + String(y).slice(2); }
+
+  // ---------- calendars ----------
+  function sumIntervals(s) {
+    let h = 0; const re = /s\|(\d{1,2}):(\d{2})\|f\|(\d{1,2}):(\d{2})/g; let m;
+    while ((m = re.exec(s))) {
+      let a = +m[1] + m[2] / 60, b = +m[3] + m[4] / 60; if (b <= a) b += 24; h += b - a;
+    }
+    return h;
+  }
+  function parseCalendar(row) {
+    const data = (row.clndr_data || '').replace(/\x7f/g, ' ');
+    const week = [0, 0, 0, 0, 0, 0, 0];
+    const exc = new Map();
+    const di = data.indexOf('DaysOfWeek');
+    const ei = data.indexOf('Exceptions');
+    let ok = false;
+    if (di >= 0) {
+      const block = data.slice(di, ei > di ? ei : undefined);
+      const marks = []; const re = /\(0\|\|([1-7])\(\)/g; let m;
+      while ((m = re.exec(block))) marks.push([+m[1], m.index]);
+      for (let i = 0; i < marks.length; i++) {
+        const seg = block.slice(marks[i][1] + 5, i + 1 < marks.length ? marks[i + 1][1] : undefined);
+        week[marks[i][0] - 1] = sumIntervals(seg); ok = true;
+      }
+    }
+    if (ei >= 0) {
+      const block = data.slice(ei);
+      const re = /\(d\|(\d+)\)/g; const marks = []; let m;
+      while ((m = re.exec(block))) marks.push([+m[1], m.index]);
+      for (let i = 0; i < marks.length; i++) {
+        const seg = block.slice(marks[i][1], i + 1 < marks.length ? marks[i + 1][1] : undefined);
+        exc.set(marks[i][0] - 25569, sumIntervals(seg));
+      }
+    }
+    const dayHr = parseFloat(row.day_hr_cnt) || 8;
+    if (!ok || week.every(x => x === 0)) { for (let i = 0; i < 7; i++) week[i] = dayHr; }
+    return { id: row.clndr_id, name: row.clndr_name, week, exc, dayHr };
+  }
+  function hoursOn(cal, d) { const e = cal.exc.get(d); return e !== undefined ? e : cal.week[dow(d)]; }
+
+  // working-day spread of an amount between two date points. calls add(day, amount)
+  function spread(cal, s, f, amt, add) {
+    if (!amt || !s || !f) { return; }
+    let a = s.d, b = f.d;
+    if (s.h >= 17) a++;           // starts at end of day -> next day
+    if (f.h > 0 && f.h <= 8) b--;  // finishes at start of day -> previous day
+    if (b < a) { add(Math.max(f.d, s.d), amt); return; }
+    let tot = 0; for (let d = a; d <= b; d++) tot += hoursOn(cal, d);
+    if (tot <= 0) { const n = b - a + 1; for (let d = a; d <= b; d++) add(d, amt / n); return; }
+    for (let d = a; d <= b; d++) { const h = hoursOn(cal, d); if (h) add(d, amt * h / tot); }
+  }
+  // working days between two days (b - a), positive if b later
+  function workDaysBetween(cal, a, b) {
+    if (a == null || b == null) return null;
+    if (a === b) return 0;
+    const sgn = b > a ? 1 : -1; let lo = Math.min(a, b), hi = Math.max(a, b), n = 0;
+    for (let d = lo + 1; d <= hi; d++) if (hoursOn(cal, d) > 0) n++;
+    return sgn * n;
+  }
+
+  // ---------- project model ----------
+  const num = x => { const v = parseFloat(x); return isFinite(v) ? v : 0; };
+
+  function listProjects(fileName, T) {
+    return T.PROJECT.map(p => ({
+      key: fileName + '::' + p.proj_id, file: fileName, T, proj: p, id: p.proj_id,
+      name: p.proj_short_name || ('Project ' + p.proj_id),
+      dd: pd(p.last_recalc_date || p.next_data_date || p.plan_start_date),
+      baseRef: p.sum_base_proj_id || '', nTasks: T.TASK.filter(t => t.proj_id === p.proj_id).length,
+      nActual: T.TASK.filter(t => t.proj_id === p.proj_id && t.act_start_date).length,
+      codeSet: new Set(T.TASK.filter(t => t.proj_id === p.proj_id).map(t => t.task_code)),
+      currency: (T._header && T._header[8]) || ''
+    }));
+  }
+
+  function buildModel(P) {
+    const T = P.T, pid = P.id;
+    const cals = new Map(); (T.CALENDAR || []).forEach(c => cals.set(c.clndr_id, parseCalendar(c)));
+    const projCal = cals.get(P.proj.clndr_id) || { id: 'x', week: [0, 8, 8, 8, 8, 8, 8], exc: new Map(), dayHr: 8 };
+    const wbs = new Map(); (T.PROJWBS || []).filter(w => w.proj_id === pid).forEach(w => wbs.set(w.wbs_id, w));
+    // WBS path (below project node)
+    const wbsPath = new Map();
+    function pathOf(id) {
+      if (wbsPath.has(id)) return wbsPath.get(id);
+      const w = wbs.get(id); if (!w || w.proj_node_flag === 'Y') { wbsPath.set(id, []); return []; }
+      const p = pathOf(w.parent_wbs_id).concat([w.wbs_name || w.wbs_short_name]); wbsPath.set(id, p); return p;
+    }
+    // activity codes
+    const types = new Map(); (T.ACTVTYPE || []).forEach(t => types.set(t.actv_code_type_id, t));
+    const codes = new Map(); (T.ACTVCODE || []).forEach(c => codes.set(c.actv_code_id, c));
+    const taskCodes = new Map();
+    (T.TASKACTV || []).forEach(ta => {
+      if (ta.proj_id && ta.proj_id !== pid) return;
+      const c = codes.get(ta.actv_code_id); if (!c) return; const ty = types.get(ta.actv_code_type_id || c.actv_code_type_id); if (!ty) return;
+      let m = taskCodes.get(ta.task_id); if (!m) taskCodes.set(ta.task_id, m = {});
+      m[ty.actv_code_type] = c.actv_code_name || c.short_name;
+    });
+    const rsrc = new Map(); (T.RSRC || []).forEach(r => rsrc.set(r.rsrc_id, r));
+    const asg = new Map(); (T.TASKRSRC || []).filter(a => a.proj_id === pid).forEach(a => { let l = asg.get(a.task_id); if (!l) asg.set(a.task_id, l = []); l.push(a); });
+    const tasks = T.TASK.filter(t => t.proj_id === pid);
+    const codeTypeNames = [...new Set([...types.values()].filter(t => !t.proj_id || t.proj_id === pid).map(t => t.actv_code_type))];
+    return { P, T, tasks, cals, projCal, wbs, pathOf, taskCodes, rsrc, asg, codeTypeNames, dd: P.dd };
+  }
+
+  function pctComplete(t) {
+    if (t.status_code === 'TK_Complete') return 1;
+    if (t.status_code === 'TK_NotStart') return 0;
+    let p;
+    if (t.complete_pct_type === 'CP_Drtn') {
+      const od = num(t.target_drtn_hr_cnt), rd = num(t.remain_drtn_hr_cnt);
+      p = od > 0 ? (od - rd) / od : num(t.phys_complete_pct) / 100;
+    } else if (t.complete_pct_type === 'CP_Units') {
+      const a = num(t.act_work_qty) + num(t.act_equip_qty), r = num(t.remain_work_qty) + num(t.remain_equip_qty);
+      p = a + r > 0 ? a / (a + r) : num(t.phys_complete_pct) / 100;
+    } else p = num(t.phys_complete_pct) / 100;
+    return Math.max(0, Math.min(1, p));
+  }
+
+  // Build normalized activity + assignment records for current update, matched with baseline
+  function buildDataset(cur, blP) {
+    const M = buildModel(cur);
+    const blM = blP ? buildModel(blP) : null;
+    const dd = M.dd; const ddCut = dd.h < 12 ? dd.d : dd.d + 1; // first day NOT yet progressed
+    const blTasks = new Map(); if (blM) blM.tasks.forEach(t => blTasks.set(t.task_code, t));
+    const blAsg = new Map(), blAsgByCode = new Map();
+    const blTaskById = new Map(); if (blM) blM.tasks.forEach(t => blTaskById.set(t.task_id, t));
+    if (blM) blM.T.TASKRSRC.forEach(a => {
+      if (a.proj_id !== blM.P.id) return; const bt = blTaskById.get(a.task_id); if (!bt) return;
+      const k = bt.task_code + '|' + a.rsrc_id; let l = blAsg.get(k); if (!l) { blAsg.set(k, l = []); let c = blAsgByCode.get(bt.task_code); if (!c) blAsgByCode.set(bt.task_code, c = []); c.push(k); } l.push(a);
+    });
+    const acts = [], asgs = []; let noBL = 0;
+    for (const t of M.tasks) {
+      const cal = M.cals.get(t.clndr_id) || M.projCal;
+      const pct = pctComplete(t);
+      const aS = pd(t.act_start_date), aF = pd(t.act_end_date);
+      const eS = pd(t.restart_date) || pd(t.early_start_date), eF = pd(t.reend_date) || pd(t.early_end_date);
+      const start = aS || eS || pd(t.target_start_date), finish = aF || eF || pd(t.target_end_date);
+      let bt = null, blStart, blFinish, blCal = cal, blDur;
+      if (blM) {
+        bt = blTasks.get(t.task_code);
+        if (bt) {
+          blStart = pd(bt.act_start_date) || pd(bt.restart_date) || pd(bt.early_start_date) || pd(bt.target_start_date);
+          blFinish = pd(bt.act_end_date) || pd(bt.reend_date) || pd(bt.early_end_date) || pd(bt.target_end_date);
+          blCal = blM.cals.get(bt.clndr_id) || cal; blDur = num(bt.target_drtn_hr_cnt);
+        } else noBL++;
+      } else { blStart = pd(t.target_start_date); blFinish = pd(t.target_end_date); blDur = num(t.target_drtn_hr_cnt); }
+      const hasBL = !!(blStart && blFinish);
+      const path = M.pathOf(t.wbs_id);
+      const a = {
+        id: t.task_id, code: t.task_code, name: t.task_name, type: t.task_type, status: t.status_code,
+        isLOE: t.task_type === 'TT_LOE' || t.task_type === 'TT_WBS', isMile: t.task_type === 'TT_Mile' || t.task_type === 'TT_FinMile',
+        cal, blCal, pct, aS, aF, eS, eF, start, finish, blStart, blFinish, hasBL, blDur: blDur || 0,
+        origDur: num(t.target_drtn_hr_cnt), remDur: num(t.remain_drtn_hr_cnt),
+        tf: t.total_float_hr_cnt === '' ? null : num(t.total_float_hr_cnt) / (cal.dayHr || 8),
+        codes: M.taskCodes.get(t.task_id) || {}, wbs: path,
+        blCost: 0, budCost: 0, actCost: 0, remCost: 0, blLab: 0, actLab: 0, remLab: 0, blEq: 0, actEq: 0, remEq: 0, asg: []
+      };
+      a.finVar = hasBL && a.finish ? workDaysBetween(cal, a.finish.d, blFinish.d) : null; // negative = late
+      a.startVar = hasBL && a.start ? workDaysBetween(cal, a.start.d, blStart.d) : null;
+      // assignments
+      const seenBL = new Set();
+      for (const r of (M.asg.get(t.task_id) || [])) {
+        const R = M.rsrc.get(r.rsrc_id) || {};
+        const rt = r.rsrc_type || R.rsrc_type || 'RT_Labor';
+        let blQty = 0, blCost = 0, bS = blStart, bF = blFinish;
+        if (blM) {
+          const k = t.task_code + '|' + r.rsrc_id; const l = blAsg.get(k);
+          if (l && !seenBL.has(k)) { seenBL.add(k); l.forEach(x => { blQty += num(x.target_qty); blCost += num(x.target_cost); });
+            const x = l[0]; bS = pd(x.act_start_date) || pd(x.restart_date) || pd(x.target_start_date) || blStart; bF = pd(x.act_end_date) || pd(x.reend_date) || pd(x.target_end_date) || blFinish; }
+        } else { blQty = num(r.target_qty); blCost = num(r.target_cost); bS = pd(r.target_start_date) || blStart; bF = pd(r.target_end_date) || blFinish; }
+        const o = {
+          act: a, rsrcId: r.rsrc_id, rName: R.rsrc_name || ('Resource ' + r.rsrc_id), rCode: R.rsrc_short_name || '', rType: rt,
+          blQty, blCost, budQty: num(r.target_qty), budCost: num(r.target_cost),
+          actQty: num(r.act_reg_qty) + num(r.act_ot_qty), actCost: num(r.act_reg_cost) + num(r.act_ot_cost),
+          remQty: num(r.remain_qty), remCost: num(r.remain_cost),
+          aS: pd(r.act_start_date) || aS, aF: pd(r.act_end_date) || aF,
+          rS: pd(r.restart_date) || eS, rF: pd(r.reend_date) || eF, bS, bF
+        };
+        a.asg.push(o); asgs.push(o);
+        a.blCost += blCost; a.budCost += o.budCost; a.actCost += o.actCost; a.remCost += o.remCost;
+        if (rt === 'RT_Labor') { a.blLab += blQty; a.actLab += o.actQty; a.remLab += o.remQty; }
+        else if (rt === 'RT_Equip') { a.blEq += blQty; a.actEq += o.actQty; a.remEq += o.remQty; }
+      }
+      // baseline assignments with no current counterpart (deleted resources) – keep BL value
+      if (blM && bt) {
+        for (const k of (blAsgByCode.get(t.task_code) || [])) {
+          const l = blAsg.get(k); if (seenBL.has(k)) continue;
+          const rid = k.split('|')[1]; const R = M.rsrc.get(rid) || {}; const rt = l[0].rsrc_type || R.rsrc_type || 'RT_Labor';
+          let q = 0, c = 0; l.forEach(x => { q += num(x.target_qty); c += num(x.target_cost); });
+          const o = { act: a, rsrcId: rid, rName: R.rsrc_name || ('Resource ' + rid), rCode: R.rsrc_short_name || '', rType: rt, blQty: q, blCost: c, budQty: 0, budCost: 0, actQty: 0, actCost: 0, remQty: 0, remCost: 0, bS: blStart, bF: blFinish };
+          a.asg.push(o); asgs.push(o); a.blCost += c; if (rt === 'RT_Labor') a.blLab += q; else if (rt === 'RT_Equip') a.blEq += q;
+        }
+      }
+      acts.push(a);
+    }
+    // range of days
+    let lo = Infinity, hi = -Infinity;
+    const upd = p => { if (p) { lo = Math.min(lo, p.d); hi = Math.max(hi, p.d); } };
+    acts.forEach(a => { upd(a.start); upd(a.finish); upd(a.blStart); upd(a.blFinish); });
+    upd(dd); lo -= 7; hi += 14;
+    const blSource = blP ? ('Baseline project “' + blP.name + '”' + (blP.file !== cur.file ? ' (' + blP.file + ')' : '')) : 'Planned dates of the update (no baseline project found)';
+    return { M, cur, blP, acts, asgs, dd, ddCut, lo, hi, noBL, blSource, projCal: M.projCal, codeTypeNames: M.codeTypeNames, currency: cur.currency };
+  }
+
+  // ---------- dimensions ----------
+  function dimValue(a, dim) {
+    if (!dim) return '(All)';
+    if (dim.kind === 'wbs') return a.wbs[dim.level - 1] || '(No WBS L' + dim.level + ')';
+    for (const t of dim.types) { const v = a.codes[t]; if (v) return v; }
+    return '(Not coded)';
+  }
+  function guessDims(ds) {
+    const names = ds.codeTypeNames.slice();
+    const used = new Set();
+    const vals = n => { const s = new Set(); ds.acts.forEach(a => { if (a.codes[n]) s.add(a.codes[n]); }); return s; };
+    const cover = n => ds.acts.filter(a => a.codes[n]).length;
+    function pick(re) {
+      const c = names.filter(n => !used.has(n) && re.test(n)).sort((x, y) => cover(y) - cover(x));
+      return c[0];
+    }
+    const out = {};
+    const spec = [['unit', /plant unit|unit|area|system|package|zone|location|execution|villa|building|block|plot/i, 'Unit'],
+      ['floor', /equipment|equip|tag|floor|level|storey|story/i, 'Equipment / Level'],
+      ['disc', /discipline|dis_|disc|trade/i, 'Discipline'],
+      ['phase', /phase|stage|wbs/i, 'Phase']];
+    for (const [k, re, label] of spec) {
+      const n = pick(re);
+      if (n) {
+        used.add(n); const types = [n]; const base = vals(n);
+        // merge other code types whose values overlap (e.g. Execution + T&C per villa)
+        names.forEach(m => { if (used.has(m)) return; const v = vals(m); let ov = 0; v.forEach(x => { if (base.has(x)) ov++; }); if (v.size && ov / v.size >= 0.5) { types.push(m); used.add(m); } });
+        out[k] = { kind: 'code', types, label };
+      } else out[k] = { kind: 'wbs', level: k === 'unit' ? 2 : k === 'phase' ? 1 : 3, label };
+    }
+    return out;
+  }
+
+  // ---------- period bucketing ----------
+  function periodOf(d, gran, weekEnd) {
+    if (gran === 'week') { const off = (weekEnd - dow(d) + 7) % 7; const e = d + off; return { key: e, s: e - 6, e }; }
+    const [y, m] = ymd(d);
+    if (gran === 'month') { const s = Date.UTC(y, m, 1) / DAY, e = Date.UTC(y, m + 1, 1) / DAY - 1; return { key: s, s, e }; }
+    if (gran === 'quarter') { const q = Math.floor(m / 3); const s = Date.UTC(y, q * 3, 1) / DAY, e = Date.UTC(y, q * 3 + 3, 1) / DAY - 1; return { key: s, s, e }; }
+    const s = Date.UTC(y, 0, 1) / DAY, e = Date.UTC(y + 1, 0, 1) / DAY - 1; return { key: s, s, e };
+  }
+  function periodLabel(p, gran) {
+    const [y, m, d] = ymd(gran === 'week' ? p.e : p.s); const yy = String(y).slice(2);
+    if (gran === 'week') return String(d).padStart(2, '0') + '-' + MON[m] + '-' + yy;
+    if (gran === 'month') return MON[m] + '-' + yy;
+    if (gran === 'quarter') return 'Q' + (Math.floor(m / 3) + 1) + '-' + yy;
+    return String(y);
+  }
+  function buildPeriods(lo, hi, gran, weekEnd) {
+    const out = []; let d = lo;
+    while (d <= hi) { const p = periodOf(d, gran, weekEnd); p.label = periodLabel(p, gran); out.push(p); d = p.e + 1; }
+    return out;
+  }
+
+  // ---------- main computation for a filtered set ----------
+  function weightOf(a, basis) {
+    if (a.isLOE) return 0;
+    if (basis === 'cost') return a.blCost;
+    if (basis === 'labour') return a.blLab;
+    if (basis === 'duration') return a.blDur;
+    return a.isMile ? 0 : 1; // equal
+  }
+
+  function compute(ds, opt) {
+    const { lo, hi, ddCut } = ds; const N = hi - lo + 1;
+    const acts = ds.acts.filter(opt.filter);
+    const Z = () => new Float64Array(N);
+    const S = { pW: Z(), aW: Z(), fW: Z(), blC: Z(), acC: Z(), rmC: Z(), evC: Z(), blL: Z(), acL: Z(), rmL: Z(), evL: Z(), blE: Z(), acE: Z(), rmE: Z() };
+    const groupDim = opt.dims[opt.groupKey || 'unit'];
+    const groups = new Map(); // name -> {pW, aW, W}
+    const res = new Map(); // rsrcId -> {name,type,bl,ac,rm arrays + totals}
+    const addTo = arr => (d, v) => { const i = d - lo; if (i >= 0 && i < N) arr[i] += v; };
+    let W = 0;
+    const lastAct = ddCut - 1;
+    const actualSpan = (s, f, done) => { if (!s) return null; const e = done && f ? f : { d: Math.max(s.d, lastAct), h: 17 }; return [s, e.d > lastAct && !done ? { d: lastAct, h: 17 } : e]; };
+    const remSpan = (s, f) => { if (!f) return null; let st = s || f; if (st.d < ddCut) st = { d: ddCut, h: 8 }; let fn = f.d < st.d ? { d: st.d, h: 17 } : f; return [st, fn]; };
+    for (const a of acts) {
+      const w = weightOf(a, opt.basis); W += w;
+      const g = dimValue(a, groupDim);
+      let G = groups.get(g); if (!G) groups.set(g, G = { name: g, pW: Z(), aW: Z(), W: 0 });
+      G.W += w;
+      const done = a.status === 'TK_Complete';
+      if (w) {
+        if (a.hasBL) { spread(a.blCal, a.blStart, a.blFinish, w, addTo(S.pW)); spread(a.blCal, a.blStart, a.blFinish, w, addTo(G.pW)); }
+        if (a.pct > 0) { const sp = actualSpan(a.aS || a.start, a.aF, done); if (sp) { spread(a.cal, sp[0], sp[1], w * a.pct, addTo(S.aW)); spread(a.cal, sp[0], sp[1], w * a.pct, addTo(G.aW)); } }
+        if (a.pct < 1) { const sp = remSpan(a.eS || a.start, a.eF || a.finish); if (sp) spread(a.cal, sp[0], sp[1], w * (1 - a.pct), addTo(S.fW)); }
+      }
+      // earned value (cost) & earned labour over actual span
+      if (a.pct > 0) {
+        const sp = actualSpan(a.aS || a.start, a.aF, done);
+        if (sp) { if (a.blCost) spread(a.cal, sp[0], sp[1], a.blCost * a.pct, addTo(S.evC)); if (a.blLab) spread(a.cal, sp[0], sp[1], a.blLab * a.pct, addTo(S.evL)); }
+      }
+      for (const o of a.asg) {
+        let R = res.get(o.rsrcId); if (!R) res.set(o.rsrcId, R = { id: o.rsrcId, name: o.rName, code: o.rCode, type: o.rType, bl: Z(), ac: Z(), rm: Z(), blQ: 0, acQ: 0, rmQ: 0, blC: 0, acC: 0, rmC: 0, blQdd: 0 });
+        R.blQ += o.blQty; R.acQ += o.actQty; R.rmQ += o.remQty; R.blC += o.blCost; R.acC += o.actCost; R.rmC += o.remCost;
+        const bS = o.bS || a.blStart, bF = o.bF || a.blFinish;
+        spread(a.blCal, bS, bF, o.blQty, addTo(R.bl));
+        if (o.blCost) spread(a.blCal, bS, bF, o.blCost, addTo(S.blC));
+        const asp = actualSpan(o.aS || a.aS, o.aF || a.aF, done || !!o.aF);
+        if (asp) { spread(a.cal, asp[0], asp[1], o.actQty, addTo(R.ac)); if (o.actCost) spread(a.cal, asp[0], asp[1], o.actCost, addTo(S.acC)); }
+        else if (o.actQty || o.actCost) { addTo(R.ac)(lastAct, o.actQty); addTo(S.acC)(lastAct, o.actCost); }
+        const rsp = remSpan(o.rS || a.eS, o.rF || a.eF || a.finish);
+        if (rsp) { spread(a.cal, rsp[0], rsp[1], o.remQty, addTo(R.rm)); if (o.remCost) spread(a.cal, rsp[0], rsp[1], o.remCost, addTo(S.rmC)); }
+        if (o.rType === 'RT_Labor') { spread(a.blCal, bS, bF, o.blQty, addTo(S.blL)); }
+        if (o.rType === 'RT_Equip') { spread(a.blCal, bS, bF, o.blQty, addTo(S.blE)); }
+      }
+    }
+    // resource-type totals from resource arrays
+    for (const R of res.values()) {
+      const tgtA = R.type === 'RT_Labor' ? S.acL : R.type === 'RT_Equip' ? S.acE : null;
+      const tgtR = R.type === 'RT_Labor' ? S.rmL : R.type === 'RT_Equip' ? S.rmE : null;
+      for (let i = 0; i < N; i++) { if (tgtA) { tgtA[i] += R.ac[i]; tgtR[i] += R.rm[i]; } if (i + lo < ddCut) R.blQdd += R.bl[i]; }
+    }
+    const cumTo = (arr, cut) => { let s = 0; const n = Math.min(N, cut - lo); for (let i = 0; i < n; i++) s += arr[i]; return s; };
+    const sum = arr => { let s = 0; for (let i = 0; i < N; i++) s += arr[i]; return s; };
+
+    // KPIs
+    const K = {};
+    K.W = W; const nn = x => W ? x / W : 0;
+    K.planned = nn(cumTo(S.pW, ddCut));
+    K.actual = W ? acts.reduce((s, a) => s + weightOf(a, opt.basis) * a.pct, 0) / W : 0;
+    K.var = K.actual - K.planned; K.spiP = K.planned ? K.actual / K.planned : null;
+    const real = acts.filter(a => !a.isLOE);
+    K.total = real.length;
+    K.completed = real.filter(a => a.status === 'TK_Complete').length;
+    K.inprog = real.filter(a => a.status === 'TK_Active').length;
+    K.notstarted = real.filter(a => a.status === 'TK_NotStart').length;
+    K.lateStart = real.filter(a => a.startVar != null && a.startVar < 0).length;
+    K.lateFinish = real.filter(a => a.finVar != null && a.finVar < 0).length;
+    K.critical = real.filter(a => a.status !== 'TK_Complete' && a.tf != null && a.tf <= 0).length;
+    K.negFloat = real.filter(a => a.status !== 'TK_Complete' && a.tf != null && a.tf < 0).length;
+    K.plannedComplete = real.filter(a => a.hasBL && a.blFinish.d < ddCut).length;
+    K.overdue = real.filter(a => a.hasBL && a.blFinish.d < ddCut && a.status !== 'TK_Complete').length;
+    let fin = -Infinity, blFin = -Infinity, st = Infinity, blSt = Infinity;
+    real.forEach(a => { if (a.finish) fin = Math.max(fin, a.finish.d); if (a.blFinish) blFin = Math.max(blFin, a.blFinish.d); if (a.start) st = Math.min(st, a.start.d); if (a.blStart) blSt = Math.min(blSt, a.blStart.d); });
+    K.fcstFinish = isFinite(fin) ? fin : null; K.blFinish = isFinite(blFin) ? blFin : null; K.start = isFinite(st) ? st : null; K.blStart = isFinite(blSt) ? blSt : null;
+    K.finVarWD = K.fcstFinish != null && K.blFinish != null ? workDaysBetween(ds.projCal, K.fcstFinish, K.blFinish) : null;
+    K.finVarCD = K.fcstFinish != null && K.blFinish != null ? K.blFinish - K.fcstFinish : null;
+    // cost
+    K.BAC = acts.reduce((s, a) => s + a.blCost, 0);
+    K.PV = cumTo(S.blC, ddCut);
+    K.EV = acts.reduce((s, a) => s + a.blCost * a.pct, 0);
+    K.AC = acts.reduce((s, a) => s + a.actCost, 0);
+    K.ETC = acts.reduce((s, a) => s + a.remCost, 0);
+    K.EAC = K.AC + K.ETC; K.VAC = Math.round(K.BAC - K.EAC); K.SV = Math.round(K.EV - K.PV); K.CV = Math.round(K.EV - K.AC);
+    K.CPI = K.AC ? K.EV / K.AC : null; K.SPI = K.PV ? K.EV / K.PV : null;
+    K.TCPI = (K.BAC - K.AC) ? (K.BAC - K.EV) / (K.BAC - K.AC) : null;
+    K.spent = K.BAC ? K.AC / K.BAC : null;
+    K.budget = acts.reduce((s, a) => s + a.budCost, 0);
+    // hours
+    K.labAct = acts.reduce((s, a) => s + a.actLab, 0); K.labRem = acts.reduce((s, a) => s + a.remLab, 0);
+    K.labBL = acts.reduce((s, a) => s + a.blLab, 0); K.labBLdd = cumTo(S.blL, ddCut);
+    K.labEarned = acts.reduce((s, a) => s + a.blLab * a.pct, 0);
+    K.labPI = K.labAct ? K.labEarned / K.labAct : null;
+    K.eqAct = acts.reduce((s, a) => s + a.actEq, 0); K.eqRem = acts.reduce((s, a) => s + a.remEq, 0); K.eqBL = acts.reduce((s, a) => s + a.blEq, 0);
+    return { acts, S, K, groups, res, N, lo, ddCut, cumTo, sum, groupDim };
+  }
+
+  // aggregate daily arrays into periods
+  function bucket(R, periods, arr) {
+    const out = new Float64Array(periods.length); let pi = 0;
+    for (let i = 0; i < R.N; i++) {
+      const d = R.lo + i; while (pi < periods.length - 1 && d > periods[pi].e) pi++;
+      out[pi] += arr[i];
+    }
+    return out;
+  }
+  function sumRange(R, arr, a, b) { // days [a,b)
+    let s = 0; for (let d = Math.max(a, R.lo); d < b && d - R.lo < R.N; d++) s += arr[d - R.lo]; return s;
+  }
+
+  function fracBefore(cal, s, f, cut) { // share of a working-time spread that falls before day `cut`
+    if (!s || !f) return 0; let tot = 0, before = 0;
+    spread(cal, s, f, 1, (d, v) => { tot += v; if (d < cut) before += v; });
+    return tot ? before / tot : 0;
+  }
+  return { spread, fracBefore, hoursOn, decode, parseXER, listProjects, buildDataset, compute, bucket, sumRange, buildPeriods, periodOf, periodLabel, guessDims, dimValue, weightOf, fmtDay, pd, dow, workDaysBetween, MON, ymd };
+})();
+if (typeof module !== 'undefined') module.exports = ENG;
+
+/* ===== Small SVG chart library (line, columns, hbar, gantt) with hover tooltips ===== */
+const CH = (function () {
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  let tip; const opts = { values: true };
+  function tipEl() { if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; document.body.appendChild(tip); } return tip; }
+  function showTip(ev, html) {
+    const t = tipEl(); t.innerHTML = html; t.style.display = 'block';
+    const w = t.offsetWidth, h = t.offsetHeight; let x = ev.clientX + 14, y = ev.clientY + 14;
+    if (x + w > innerWidth - 8) x = ev.clientX - w - 14; if (y + h > innerHeight - 8) y = ev.clientY - h - 14;
+    t.style.left = x + 'px'; t.style.top = y + 'px';
+  }
+  function hideTip() { if (tip) tip.style.display = 'none'; }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const cssVar = v => v && v.startsWith('--') ? 'var(' + v + ')' : v;
+
+  function niceMax(v) {
+    if (!(v > 0)) return 1; const e = Math.pow(10, Math.floor(Math.log10(v))); const f = v / e;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e;
+  }
+  function niceRange(min, max) {
+    if (min >= 0) return [0, niceMax(max)];
+    const m = niceMax(Math.max(Math.abs(min), Math.abs(max))); return [max <= 0 ? -m : -niceMax(Math.abs(min)), max <= 0 ? 0 : niceMax(max)];
+  }
+  function legendHTML(items) {
+    return '<div class="legend">' + items.map(s => '<span><i class="' + (s.kind || '') + '" style="' + (s.kind === 'dash' ? 'border-color:' + cssVar(s.color) : 'background:' + cssVar(s.color)) + (s.opacity ? ';opacity:' + s.opacity : '') + '"></i>' + esc(s.name) + '</span>').join('') + '</div>';
+  }
+  function mount(el, cfg, draw) {
+    el.__cfg = cfg; el.__draw = draw;
+    if (!el.__ro) { el.__ro = new ResizeObserver(() => { const w = el.clientWidth; if (w && w !== el.__w) { el.__w = w; el.__draw(el, el.__cfg); } }); el.__ro.observe(el); }
+    el.__w = el.clientWidth; draw(el, cfg);
+  }
+  function axisLabels(labels, x0, step, maxW) {
+    const n = labels.length; const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(maxW / 62))));
+    let s = '';
+    labels.forEach((l, i) => { if (i % every === 0) s += '<text x="' + (x0 + step * (i + 0.5)) + '" y="0" text-anchor="middle">' + esc(l) + '</text>'; });
+    return s;
+  }
+  function frame(el, cfg, n, yMin, yMax) {
+    const W = Math.max(280, el.clientWidth || 600), H = Math.round((cfg.height || 280) * (opts.hScale || 1));
+    const fmt = cfg.fmt || (v => v);
+    const ticks = 5; const yl = [];
+    for (let i = 0; i <= ticks; i++) yl.push(yMin + (yMax - yMin) * i / ticks);
+    const padL = Math.max(40, Math.max(...yl.map(v => String(fmt(v, true)).length)) * 7.4 + 14), padR = 12, padT = 10, padB = 26;
+    const pw = W - padL - padR, ph = H - padT - padB, step = pw / Math.max(1, n);
+    const y = v => padT + ph - (v - yMin) / ((yMax - yMin) || 1) * ph;
+    let g = '';
+    yl.forEach(v => { g += '<text x="' + (padL - 6) + '" y="' + (y(v) + 3.5) + '" text-anchor="end">' + esc(fmt(v, true)) + '</text>'; });
+    g += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(Math.max(0, yMin)) + '" y2="' + y(Math.max(0, yMin)) + '" stroke="var(--axis)" stroke-width="1.2"/>';
+    return { W, H, padL, padR, padT, padB, pw, ph, step, y, g, fmt };
+  }
+  function ddMarker(f, idx, frac) {
+    if (idx == null || idx < 0) return '';
+    const x = f.padL + f.step * (idx + (frac == null ? 1 : frac));
+    return '<line x1="' + x + '" x2="' + x + '" y1="' + f.padT + '" y2="' + (f.padT + f.ph) + '" stroke="var(--text-muted)" stroke-dasharray="3 3"/><text x="' + (x + 4) + '" y="' + (f.padT + 10) + '" style="font-size:10.5px">Data date</text>';
+  }
+  function attachHover(el, svg, f, n, rowHTML, band) {
+    const hl = document.createElementNS(NS, band ? 'rect' : 'line');
+    if (band) { hl.setAttribute('fill', 'var(--text-primary)'); hl.setAttribute('opacity', '0.06'); hl.setAttribute('y', f.padT); hl.setAttribute('height', f.ph); hl.setAttribute('width', f.step); }
+    else { hl.setAttribute('stroke', 'var(--text-muted)'); hl.setAttribute('y1', f.padT); hl.setAttribute('y2', f.padT + f.ph); }
+    hl.style.display = 'none'; svg.insertBefore(hl, svg.firstChild);
+    svg.addEventListener('mousemove', ev => {
+      const r = svg.getBoundingClientRect(); const x = (ev.clientX - r.left) * (f.W / r.width);
+      const i = Math.floor((x - f.padL) / f.step);
+      if (i < 0 || i >= n) { hl.style.display = 'none'; hideTip(); return; }
+      hl.style.display = '';
+      if (band) hl.setAttribute('x', f.padL + f.step * i); else { const cx = f.padL + f.step * (i + 0.5); hl.setAttribute('x1', cx); hl.setAttribute('x2', cx); }
+      showTip(ev, rowHTML(i));
+    });
+    svg.addEventListener('mouseleave', () => { hl.style.display = 'none'; hideTip(); });
+  }
+  function tipRows(title, rows, fmt) {
+    return '<div class="t">' + esc(title) + '</div>' + rows.filter(r => r.v != null && !Number.isNaN(r.v)).map(r => '<div class="r"><span><i style="background:' + cssVar(r.color) + '"></i>' + esc(r.name) + '</span><b>' + esc((r.fmt || fmt)(r.v)) + '</b></div>').join('');
+  }
+
+  function vlabel(x, y, txt, anchor, rot) {
+    return '<text class="vl" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (anchor || 'middle') + '"' + (rot ? ' transform="rotate(-90 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"' : '') + '>' + esc(txt) + '</text>';
+  }
+  // ---- line chart ----
+  function line(el, cfg) { mount(el, cfg, drawLine); }
+  function drawLine(el, cfg) {
+    const n = cfg.labels.length; let mx = -Infinity, mn = Infinity;
+    cfg.series.forEach(s => s.values.forEach(v => { if (v != null && isFinite(v)) { mx = Math.max(mx, v); mn = Math.min(mn, v); } }));
+    if (!isFinite(mx)) { mx = 1; mn = 0; }
+    let [y0, y1] = cfg.yRange || niceRange(Math.min(0, mn), mx);
+    if (cfg.yMin != null) y0 = cfg.yMin; if (cfg.yMax != null) y1 = Math.max(cfg.yMax, cfg.yRange ? y1 : 0);
+    const f = frame(el, cfg, n, y0, y1);
+    let s = f.g;
+    if (cfg.refLine != null) s += '<line x1="' + f.padL + '" x2="' + (f.W - f.padR) + '" y1="' + f.y(cfg.refLine) + '" y2="' + f.y(cfg.refLine) + '" stroke="var(--text-muted)" stroke-dasharray="4 3"/>';
+    s += ddMarker(f, cfg.ddIdx, 0.5);
+    cfg.series.forEach(se => {
+      let d = '', pen = false; const pts = [];
+      se.values.forEach((v, i) => { if (v == null || !isFinite(v)) { pen = false; return; } const x = f.padL + f.step * (i + 0.5), y = f.y(v); d += (pen ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); pen = true; pts.push([x, y]); });
+      s += '<path d="' + d + '" fill="none" stroke="' + cssVar(se.color) + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"' + (se.dash ? ' stroke-dasharray="7 5"' : '') + '/>';
+      if (n <= 40) pts.forEach(p => {  s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.4" fill="' + cssVar(se.color) + '" stroke="var(--surface-1)" stroke-width="1.5"/>'; });
+      // direct end label
+      if (pts.length && cfg.endLabels !== false) { const p = pts[pts.length - 1]; const v = se.values.filter(v => v != null && isFinite(v)).pop(); se._end = [p, v]; }
+    });
+    if (opts.values && cfg.values !== false) {
+      const every = Math.max(1, Math.ceil(n * (cfg.series.length > 2 ? 70 : 52) / f.pw)); const placed = {};
+      cfg.series.forEach((se, j) => {
+        let lastI = -1; se.values.forEach((v, i) => { if (v != null && isFinite(v)) lastI = i; });
+        se.values.forEach((v, i) => {
+          if (v == null || !isFinite(v)) return;
+          if (!(i % every === 0 || i === cfg.ddIdx || i === lastI)) return;
+          if (cfg.series.slice(0, j).some(o => o.values[i] != null && Math.abs(o.values[i] - v) < 1e-9 * Math.max(1, Math.abs(v)))) return;
+          const x = f.padL + f.step * (i + 0.5), y = f.y(v); const ly = j % 2 ? y + 15 : y - 8;
+          const P = placed[i] || (placed[i] = []); if (P.some(q => Math.abs(q - ly) < 11)) return; P.push(ly);
+          s += vlabel(x, Math.max(f.padT + 9, Math.min(f.padT + f.ph - 2, ly)), f.fmt(v, i === cfg.ddIdx ? 'dd' : true));
+        });
+      });
+    }
+    s += '<g transform="translate(0,' + (f.H - 8) + ')">' + axisLabels(cfg.labels, f.padL, f.step, f.pw) + '</g>';
+    el.innerHTML = legendHTML(cfg.series.map(x => ({ name: x.name, color: x.color, kind: x.dash ? 'dash' : '' }))) + '<svg viewBox="0 0 ' + f.W + ' ' + f.H + '" height="' + f.H + '">' + s + '</svg>';
+    const svg = el.querySelector('svg');
+    attachHover(el, svg, f, n, i => tipRows(cfg.tipTitle ? cfg.tipTitle(i) : cfg.labels[i], cfg.series.map(se => ({ name: se.name, color: se.color, v: se.values[i] })), f.fmt), false);
+  }
+
+  // ---- column chart (clustered or stacked, optional line overlays on same axis) ----
+  function columns(el, cfg) { mount(el, cfg, drawCols); }
+  function drawCols(el, cfg) {
+    const n = cfg.labels.length; let mx = 0, mn = 0;
+    if (cfg.stacked) { for (let i = 0; i < n; i++) { let p = 0, q = 0; cfg.series.forEach(s => { const v = s.values[i] || 0; if (v >= 0) p += v; else q += v; }); mx = Math.max(mx, p); mn = Math.min(mn, q); } }
+    else cfg.series.forEach(s => s.values.forEach(v => { if (v != null) { mx = Math.max(mx, v); mn = Math.min(mn, v); } }));
+    (cfg.lines || []).forEach(s => s.values.forEach(v => { if (v != null) mx = Math.max(mx, v); }));
+    const [y0, y1] = niceRange(mn, opts.values ? mx * 1.14 : mx);
+    const f = frame(el, cfg, n, y0, y1);
+    let s = f.g; let lab = '';
+    const k = cfg.stacked ? 1 : cfg.series.length;
+    const groupW = f.step * (n > 30 ? 0.86 : 0.72), gap = n > 60 ? 0 : 2; const bw = Math.max(1, (groupW - gap * (k - 1)) / k);
+    const r = Math.min(4, bw / 2);
+    function bar(x, ya, yb, color, op) { // ya value-top, yb base
+      const top = Math.min(ya, yb), h = Math.abs(yb - ya); if (h < 0.3) return '';
+      const up = ya < yb; const rr = Math.min(r, h);
+      // rounded at data end only
+      let d;
+      if (up) d = 'M' + x + ' ' + yb + 'V' + (top + rr) + 'Q' + x + ' ' + top + ' ' + (x + rr) + ' ' + top + 'H' + (x + bw - rr) + 'Q' + (x + bw) + ' ' + top + ' ' + (x + bw) + ' ' + (top + rr) + 'V' + yb + 'Z';
+      else d = 'M' + x + ' ' + yb + 'V' + (top + h - rr) + 'Q' + x + ' ' + (top + h) + ' ' + (x + rr) + ' ' + (top + h) + 'H' + (x + bw - rr) + 'Q' + (x + bw) + ' ' + (top + h) + ' ' + (x + bw) + ' ' + (top + h - rr) + 'V' + yb + 'Z';
+      return '<path d="' + d + '" fill="' + cssVar(color) + '"' + (op ? ' opacity="' + op + '"' : '') + '/>';
+    }
+    for (let i = 0; i < n; i++) {
+      const gx = f.padL + f.step * i + (f.step - groupW) / 2;
+      if (cfg.stacked) {
+        let p = 0, q = 0; const segs = cfg.series.length;
+        cfg.series.forEach((se, j) => {
+          const v = se.values[i] || 0; if (!v) return;
+          const base = v >= 0 ? p : q, top = base + v; if (v >= 0) p = top; else q = top;
+          const yb = f.y(base) - (j && v >= 0 ? 0 : 0), ya = f.y(top);
+          const op = cfg.fadeFrom != null && i > cfg.fadeFrom ? 0.55 : null;
+          // inner segments: plain rect with 2px surface gap
+          const isTop = v >= 0 ? cfg.series.slice(j + 1).every(s2 => !(s2.values[i] > 0)) : true;
+          if (isTop) s += bar(gx, ya, yb - (j ? 1 : 0), se.color, op);
+          else s += '<rect x="' + gx + '" y="' + (ya + 1) + '" width="' + bw + '" height="' + Math.max(0, yb - ya - 1 - (j ? 1 : 0)) + '" fill="' + cssVar(se.color) + '"' + (op ? ' opacity="' + op + '"' : '') + '/>';
+        });
+        if (opts.values && p > 0) { if (f.step >= 34) lab += vlabel(gx + bw / 2, f.y(p) - 4, f.fmt(p, true)); else if (f.step >= 11) lab += vlabel(gx + bw / 2 + 3.5, f.y(p) - 4, f.fmt(p, true), 'start', true); }
+      } else {
+        cfg.series.forEach((se, j) => {
+          const v = se.values[i]; if (v == null || !v) return;
+          s += bar(gx + j * (bw + gap), f.y(v), f.y(0), se.color, se.faded && se.faded(i) ? 0.5 : null);
+          if (opts.values) { const bx = gx + j * (bw + gap) + bw / 2, by = v >= 0 ? f.y(v) - 4 : f.y(v) + 12; if (bw >= 30) lab += vlabel(bx, by, f.fmt(v, true)); else if (bw >= 5.5 && v > 0) lab += vlabel(bx + 3.5, by, f.fmt(v, true), 'start', true); }
+        });
+      }
+    }
+    (cfg.lines || []).forEach(se => {
+      let d = '', pen = false;
+      se.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + (f.padL + f.step * (i + 0.5)).toFixed(1) + ' ' + f.y(v).toFixed(1); pen = true; });
+      s += '<path d="' + d + '" fill="none" stroke="' + cssVar(se.color) + '" stroke-width="2"' + (se.dash ? ' stroke-dasharray="6 4"' : '') + '/>';
+    });
+    s += ddMarker(f, cfg.ddIdx, cfg.ddFrac) + lab;
+    s += '<g transform="translate(0,' + (f.H - 8) + ')">' + axisLabels(cfg.labels, f.padL, f.step, f.pw) + '</g>';
+    const leg = cfg.series.map(x => ({ name: x.name, color: x.color, kind: 'sq' })).concat((cfg.lines || []).map(x => ({ name: x.name, color: x.color, kind: x.dash ? 'dash' : '' })));
+    el.innerHTML = legendHTML(leg.concat(cfg.extraLegend || [])) + '<svg viewBox="0 0 ' + f.W + ' ' + f.H + '" height="' + f.H + '">' + s + '</svg>';
+    const svg = el.querySelector('svg');
+    attachHover(el, svg, f, n, i => {
+      const rows = cfg.series.map(se => ({ name: se.name, color: se.color, v: se.values[i] })).concat((cfg.lines || []).map(se => ({ name: se.name, color: se.color, v: se.values[i] })));
+      if (cfg.stacked && cfg.series.length > 1) rows.push({ name: 'Total', color: 'transparent', v: cfg.series.reduce((a, se) => a + (se.values[i] || 0), 0) });
+      return tipRows(cfg.tipTitle ? cfg.tipTitle(i) : cfg.labels[i], rows, f.fmt);
+    }, true);
+  }
+
+  // ---- horizontal clustered bars ----
+  function hbar(el, cfg) { mount(el, cfg, drawH); }
+  function drawH(el, cfg) {
+    const n = cfg.cats.length; const k = cfg.series.length;
+    const W = Math.max(280, el.clientWidth || 500);
+    const rowH = Math.round((cfg.rowH || (k > 1 ? 30 : 22)) * Math.min(1, (opts.hScale || 1) + 0.04)); const padT = 4, padB = 22;
+    const H = padT + padB + n * rowH;
+    const labW = Math.min(W * 0.38, Math.max(60, Math.max(...cfg.cats.map(c => String(c).length)) * 6.4 + 10));
+    const fmt = cfg.fmt || (v => v);
+    let mx = cfg.max || 0; cfg.series.forEach(s => s.values.forEach(v => { mx = Math.max(mx, v || 0); }));
+    mx = cfg.max || niceMax(mx);
+    const valW = 46; const pw = W - labW - 10 - valW; const x = v => labW + 8 + Math.max(0, v) / mx * pw;
+    let s = '';
+    for (let t = 0; t <= 4; t++) { const xv = labW + 8 + pw * t / 4; s += (t === 0 ? '<line x1="' + xv + '" x2="' + xv + '" y1="' + padT + '" y2="' + (H - padB) + '" stroke="var(--axis)" stroke-width="1.2"/>' : '') + '<text x="' + xv + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(fmt(mx * t / 4, true)) + '</text>'; }
+    const bh = Math.min(10, (rowH - 8 - 2 * (k - 1)) / k);
+    cfg.cats.forEach((c, i) => {
+      const y0 = padT + i * rowH + (rowH - (bh * k + 2 * (k - 1))) / 2;
+      s += '<text x="' + labW + '" y="' + (padT + i * rowH + rowH / 2 + 4) + '" text-anchor="end" style="fill:var(--text-primary)">' + esc(String(c).length > 34 ? String(c).slice(0, 33) + '…' : c) + '</text>';
+      cfg.series.forEach((se, j) => {
+        const v = se.values[i] || 0; const w = Math.max(0, x(v) - (labW + 8)); const yy = y0 + j * (bh + 2);
+        if (w > 0.5) s += '<path d="M' + (labW + 8) + ' ' + yy + 'H' + (labW + 8 + Math.max(0, w - 3)) + 'Q' + (labW + 8 + w) + ' ' + yy + ' ' + (labW + 8 + w) + ' ' + (yy + Math.min(3, bh / 2)) + 'V' + (yy + bh - Math.min(3, bh / 2)) + 'Q' + (labW + 8 + w) + ' ' + (yy + bh) + ' ' + (labW + 8 + Math.max(0, w - 3)) + ' ' + (yy + bh) + 'H' + (labW + 8) + 'Z" fill="' + cssVar(se.color) + '"/>';
+        if (cfg.valueLabels !== false && opts.values) s += '<text x="' + (labW + 12 + w) + '" y="' + (yy + bh - 1) + '" style="font-size:10.5px">' + esc(fmt(v)) + '</text>';
+      });
+    });
+    el.innerHTML = (k > 1 ? legendHTML(cfg.series.map(x => ({ name: x.name, color: x.color, kind: 'sq' }))) : '') + '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '">' + s + '</svg>';
+    const svg = el.querySelector('svg');
+    svg.addEventListener('mousemove', ev => {
+      const r = svg.getBoundingClientRect(); const yy = (ev.clientY - r.top) * (H / r.height); const i = Math.floor((yy - padT) / rowH);
+      if (i < 0 || i >= n) { hideTip(); return; }
+      showTip(ev, tipRows(cfg.cats[i], cfg.series.map(se => ({ name: se.name, color: se.color, v: se.values[i] })).concat(cfg.extraTip ? cfg.extraTip(i) : []), fmt));
+    });
+    svg.addEventListener('mouseleave', hideTip);
+  }
+
+  // ---- gantt ----
+  function gantt(el, cfg) { mount(el, cfg, drawG); }
+  function drawG(el, cfg) {
+    const rows = cfg.rows; const W = Math.max(500, el.clientWidth || 800);
+    const labW = Math.min(280, W * 0.3), padT = 26, rowH = Math.round(30 * Math.min(1, (opts.hScale || 1) + 0.1)), H = padT + rows.length * rowH + 6;
+    let lo = Infinity, hi = -Infinity;
+    rows.forEach(r => [r.bs, r.bf, r.as, r.af, r.fs, r.ff].forEach(v => { if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
+    if (!isFinite(lo)) { el.innerHTML = '<div class="hint">No data</div>'; return; }
+    lo -= 5; hi += 10; const pw = W - labW - 16 - (cfg.rowText && opts.values ? 120 : 0); const x = d => labW + 8 + (d - lo) / (hi - lo) * pw;
+    let s = '';
+    // month grid
+    const ymd = ENG.ymd; let [y, m] = ymd(lo); let d = Date.UTC(y, m, 1) / 864e5; const span = hi - lo; const stepM = span > 900 ? 3 : span > 450 ? 2 : 1;
+    while (d <= hi) {
+      if (d >= lo) { const [yy, mm] = ymd(d); s += '<line x1="' + x(d) + '" x2="' + x(d) + '" y1="' + (padT - 6) + '" y2="' + padT + '" stroke="var(--axis)"/><text x="' + (x(d) + 3) + '" y="' + (padT - 10) + '">' + ENG.MON[mm] + '-' + String(yy).slice(2) + '</text>'; }
+      const [yy, mm] = ymd(d); d = Date.UTC(yy, mm + stepM, 1) / 864e5;
+    }
+    if (cfg.dd != null) s += '<line x1="' + x(cfg.dd) + '" x2="' + x(cfg.dd) + '" y1="' + (padT - 6) + '" y2="' + H + '" stroke="var(--bad)" stroke-dasharray="4 3"/><text x="' + (x(cfg.dd) + 3) + '" y="' + (H - 2) + '" style="fill:var(--bad);font-size:10.5px">Data date</text>';
+    rows.forEach((r, i) => {
+      const y0 = padT + i * rowH;
+      if (i % 2) s += '<rect x="0" y="' + y0 + '" width="' + W + '" height="' + rowH + '" fill="var(--surface-2)" opacity=".6"/>';
+      s += '<text x="' + labW + '" y="' + (y0 + rowH / 2 + 4) + '" text-anchor="end" style="fill:var(--text-primary)">' + esc(r.label.length > 40 ? r.label.slice(0, 39) + '…' : r.label) + '</text>';
+      if (r.bs != null) s += '<rect x="' + x(r.bs) + '" y="' + (y0 + 5) + '" width="' + Math.max(2, x(r.bf + 1) - x(r.bs)) + '" height="7" rx="3" fill="var(--text-muted)" opacity=".55"/>';
+      if (r.as != null) s += '<rect x="' + x(r.as) + '" y="' + (y0 + 14) + '" width="' + Math.max(2, x(r.af + 1) - x(r.as)) + '" height="10" rx="3" fill="var(--s-act)"/>';
+      if (r.fs != null) s += '<rect x="' + x(r.fs) + '" y="' + (y0 + 14) + '" width="' + Math.max(2, x(r.ff + 1) - x(r.fs)) + '" height="10" rx="3" fill="var(--s-fcst)"/>';
+      if (cfg.rowText && opts.values) { const ends = [r.bf, r.af, r.ff].filter(v => v != null); const t = cfg.rowText(r); if (t) s += '<text class="vl" x="' + (x(Math.max(...ends) + 1) + 8) + '" y="' + (y0 + rowH / 2 + 4) + '" style="font-size:10.5px">' + esc(t) + '</text>'; }
+      if (r.bf != null) s += '<path d="M' + x(r.bf + 1) + ' ' + (y0 + 3) + 'l3 5 -3 5 -3 -5z" fill="var(--text-secondary)"/>';
+    });
+    el.innerHTML = legendHTML([{ name: 'Baseline', color: '--text-muted', kind: 'sq', opacity: .55 }, { name: 'Actual', color: '--s-act', kind: 'sq' }, { name: 'Forecast (remaining)', color: '--s-fcst', kind: 'sq' }]) + '<div class="gantt-wrap"><svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '">' + s + '</svg></div>';
+    const svg = el.querySelector('svg');
+    svg.addEventListener('mousemove', ev => {
+      const r = svg.getBoundingClientRect(); const yy = (ev.clientY - r.top) * (H / r.height); const i = Math.floor((yy - padT) / rowH);
+      if (i < 0 || i >= rows.length) { hideTip(); return; }
+      showTip(ev, cfg.tip(rows[i]));
+    });
+    svg.addEventListener('mouseleave', hideTip);
+  }
+  return { opts, line, columns, hbar, gantt, esc, showTip, hideTip, legendHTML };
+})();
+
+/* ===== Dashboard application ===== */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = CH.esc;
+  const F = ENG.fmtDay;
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem('p6dash:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('p6dash:' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  const state = {
+    files: [], projects: [], curKey: null, blKey: 'auto', ds: null, dims: null,
+    gran: LS.get('gran', 'week'), basis: LS.get('basis', 'cost'), weekEnd: LS.get('weekEnd', 'auto'),
+    curSym: null, tab: LS.get('tab', 'exec'), filters: { unit: [], floor: [], disc: [], phase: [] },
+    ganttDim: 'unit', resType: 'all', resMeasure: 'af', lookahead: 21, expanded: new Set(), cache: new Map()
+  };
+  const DIMKEYS = ['unit', 'floor', 'disc', 'phase'];
+  const DIMLABEL = { unit: 'Plant Unit / Area', floor: 'Equipment / Level', disc: 'Discipline', phase: 'Phase' };
+
+  // ---------- formatting ----------
+  const SYM = { USD: '$', EUR: '€', GBP: '£', JPY: '¥', CNY: '¥', SAR: 'SAR ', AED: 'AED ', PKR: 'Rs ', INR: '₹', QAR: 'QAR ', KWD: 'KWD ', OMR: 'OMR ', BHD: 'BHD ' };
+  const sym = () => state.curSym || '';
+  function compact(v) {
+    const a = Math.abs(v);
+    if (a >= 1e9) return (v / 1e9).toFixed(2) + 'B'; if (a >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+    if (a >= 1e4) return (v / 1e3).toFixed(1) + 'K'; return Math.round(v).toLocaleString('en-US');
+  }
+  const money = (v, axis) => { if (v != null && Math.abs(v) < 0.5) v = 0; return v == null || !isFinite(v) ? '—' : (v < 0 ? '-' : '') + sym() + (axis ? compactAxis(Math.abs(v)) : compact(Math.abs(v))); };
+  function compactAxis(v) { const a = Math.abs(v); if (a >= 1e9) return +(v / 1e9).toFixed(1) + 'B'; if (a >= 1e6) return +(v / 1e6).toFixed(1) + 'M'; if (a >= 1e3) return +(v / 1e3).toFixed(1) + 'K'; return +v.toFixed(1) + ''; }
+  const moneyFull = v => v == null || !isFinite(v) ? '—' : (v < 0 ? '-' : '') + sym() + Math.round(Math.abs(v)).toLocaleString('en-US');
+  const hrs = (v, axis) => { if (v != null && Math.abs(v) < 0.5) v = 0; return v == null || !isFinite(v) ? '—' : axis ? compactAxis(v) : Math.round(v).toLocaleString('en-US'); };
+  const pct = (v, d = 1) => v == null || !isFinite(v) ? '—' : (v * 100).toFixed(d) + '%';
+  const pctAxis = (v, axis) => axis === 'dd' ? pct(v, 2) : axis ? (+(v * 100).toFixed(1)) + '%' : pct(v, 2);
+  const ratio = v => v == null || !isFinite(v) ? '—' : v.toFixed(2);
+  const sdays = v => v == null ? '—' : (v > 0 ? '+' : '') + v + 'd';
+  const cls = (v, goodPositive = true) => v == null || !isFinite(v) || Math.abs(v) < 1e-9 ? '' : (v > 0) === goodPositive ? 'good' : 'bad';
+  const idxCls = v => v == null || !isFinite(v) ? '' : v >= 0.995 ? 'good' : v >= 0.95 ? 'warnc' : 'bad';
+  function statusPill(v) {
+    if (v == null || !isFinite(v)) return '';
+    if (v >= 0.005) return '<span class="pill bg-good">▲ Ahead</span>';
+    if (v >= -0.005) return '<span class="pill bg-good">● On track</span>';
+    if (v >= -0.05) return '<span class="pill bg-warn">▼ Slightly behind</span>';
+    return '<span class="pill bg-bad">▼ Behind</span>';
+  }
+  const ST = { TK_Complete: 'Completed', TK_Active: 'In progress', TK_NotStart: 'Not started' };
+
+  // ---------- file loading ----------
+  async function addFiles(fileList) {
+    showLoading('Reading P6 file…');
+    try {
+      let lastName = null;
+      for (const f of fileList) {
+        if (!/\.xer$/i.test(f.name)) { alert(f.name + ' is not a .xer file. Export from P6: File → Export → Primavera PM (XER).'); continue; }
+        const buf = await f.arrayBuffer(); const text = ENG.decode(buf);
+        ENG.parseXER(text); // validate
+        state.files = state.files.filter(x => x.name !== f.name); state.files.push({ name: f.name, text }); lastName = f.name;
+      }
+      await saveFiles();
+      loadProjects(true, lastName);
+    } catch (e) { alert('Could not read the file: ' + e.message); console.error(e); }
+    hideLoading();
+  }
+  function loadProjects(pickLatest, preferFile) {
+    state.projects = []; state.cache.clear();
+    for (const f of state.files) { try { const T = ENG.parseXER(f.text); state.projects.push(...ENG.listProjects(f.name, T)); } catch (e) { console.error(e); } }
+    if (!state.projects.length) { state.ds = null; render(); return; }
+    // baseline candidates: referenced by another project or named like a baseline
+    const updates = updatesList();
+    const byDate = l => l.slice().sort((a, b) => (b.dd ? b.dd.d : 0) - (a.dd ? a.dd.d : 0));
+    const saved = LS.get('curKey', null);
+    if (preferFile) {
+      // the file just imported becomes the current update (its latest update project)
+      const inFile = updates.filter(p => p.file === preferFile);
+      const pick = byDate(inFile.length ? inFile : state.projects.filter(p => p.file === preferFile))[0];
+      if (pick) state.curKey = pick.key;
+    } else if (pickLatest && saved && state.projects.find(p => p.key === saved)) {
+      state.curKey = saved; // restore the last one you were looking at
+    } else if (pickLatest || !state.projects.find(p => p.key === state.curKey)) {
+      state.curKey = (byDate(updates)[0] || state.projects[0]).key;
+    }
+    LS.set('curKey', state.curKey);
+    buildDS();
+  }
+  function overlap(a, b) { let n = 0; a.codeSet.forEach(c => { if (b.codeSet.has(c)) n++; }); return n / Math.max(1, Math.min(a.codeSet.size, b.codeSet.size)); }
+  function isBaselineLike(p) {
+    if (state.projects.some(q => q !== p && q.baseRef && q.baseRef === p.id)) return true;
+    if (/(^|[^a-z])(bl|baseline|base line|base-line|target)([^a-z]|$)/i.test(p.name)) return true;
+    // an un-progressed copy of a progressed project (e.g. original plan "PP-4" next to update "PP-4-UP01")
+    return p.nActual === 0 && state.projects.some(q => q !== p && q.nActual > 0 && overlap(p, q) >= 0.8);
+  }
+  function updatesList() { const u = state.projects.filter(p => !isBaselineLike(p)); return u.length ? u : state.projects.slice(); }
+  function resolveBaseline(cur) {
+    if (state.blKey === 'none') return null;
+    if (state.blKey !== 'auto') return state.projects.find(p => p.key === state.blKey && p !== cur) || null;
+    // 1) project referenced by cur (same file first), 2) any baseline-like project
+    const ref = state.projects.filter(p => p !== cur && cur.baseRef && p.id === cur.baseRef);
+    if (ref.length) return ref.find(p => p.file === cur.file) || ref[0];
+    const bl = state.projects.filter(p => p !== cur && isBaselineLike(p) && overlap(p, cur) >= 0.5).sort((x, y) => overlap(y, cur) - overlap(x, cur));
+    return bl[0] || null;
+  }
+  function getDS(cur) {
+    const bl = resolveBaseline(cur); const k = cur.key + '>' + (bl ? bl.key : '-');
+    if (!state.cache.has(k)) state.cache.set(k, ENG.buildDataset(cur, bl));
+    return state.cache.get(k);
+  }
+  function buildDS() {
+    const cur = state.projects.find(p => p.key === state.curKey);
+    state.ds = getDS(cur);
+    const sc = SYM[state.ds.currency] != null ? SYM[state.ds.currency] : (state.ds.currency ? state.ds.currency + ' ' : '$');
+    if (state.curSym == null) state.curSym = LS.get('sym2', '');
+    // dims: keep user's mapping if still valid
+    const saved = LS.get('dims', null);
+    const valid = d => d && DIMKEYS.every(k => d[k] && (d[k].kind === 'wbs' || d[k].types.every(t => state.ds.codeTypeNames.includes(t))));
+    state.dims = valid(saved) ? saved : ENG.guessDims(state.ds);
+    applyDims();
+    render();
+  }
+  function applyDims() {
+    for (const a of state.ds.acts) { a._dv = {}; for (const k of DIMKEYS) a._dv[k] = ENG.dimValue(a, state.dims[k]); }
+    // planned fraction at data date (baseline), PV per activity
+    const cut = state.ds.ddCut;
+    for (const a of state.ds.acts) {
+      a._pf = a.hasBL ? ENG.fracBefore(a.blCal, a.blStart, a.blFinish, cut) : 0;
+      let pv = 0; for (const o of a.asg) if (o.blCost) pv += o.blCost * ENG.fracBefore(a.blCal, o.bS || a.blStart, o.bF || a.blFinish, cut);
+      a._pv = pv;
+    }
+    for (const k of DIMKEYS) state.filters[k] = state.filters[k].filter(v => state.ds.acts.some(a => a._dv[k] === v));
+  }
+  // ---------- persistence (IndexedDB) ----------
+  function idb() { return new Promise((res, rej) => { try { const r = indexedDB.open('p6dash', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); }
+  async function saveFiles() { try { const db = await idb(); await new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(state.files, 'files'); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch (e) { console.warn('storage unavailable', e); } }
+  async function loadSaved() { try { const db = await idb(); return await new Promise(res => { const tx = db.transaction('kv'); const r = tx.objectStore('kv').get('files'); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); }); } catch (e) { return []; } }
+
+  // ---------- computation for current view ----------
+  function filterFn() {
+    const f = state.filters; const act = DIMKEYS.filter(k => f[k].length);
+    if (!act.length) return () => true;
+    const sets = act.map(k => [k, new Set(f[k])]);
+    return a => sets.every(([k, s]) => s.has(a._dv[k]));
+  }
+  function weekEndDay() { return state.weekEnd === 'auto' ? ENG.dow(state.ds.ddCut - 1) : +state.weekEnd; }
+  let V = null; // current view model
+  function computeView() {
+    const ds = state.ds;
+    const R = ENG.compute(ds, { filter: filterFn(), basis: state.basis, dims: state.dims, groupKey: 'unit' });
+    const periods = ENG.buildPeriods(ds.lo, ds.hi, state.gran, weekEndDay());
+    const lastAct = ds.ddCut - 1;
+    const ia = periods.findIndex(p => lastAct >= p.s && lastAct <= p.e);
+    const B = k => ENG.bucket(R, periods, R.S[k]);
+    const b = {}; ['pW', 'aW', 'fW', 'blC', 'acC', 'rmC', 'evC', 'blL', 'acL', 'rmL', 'blE', 'acE', 'rmE'].forEach(k => b[k] = B(k));
+    // trim leading/trailing empty periods
+    let first = 0, last = periods.length - 1;
+    const any = i => b.pW[i] || b.aW[i] || b.fW[i] || b.blC[i] || b.acC[i] || b.rmC[i] || b.blL[i] || b.acL[i] || b.rmL[i];
+    while (first < ia && !any(first)) first++;
+    while (last > ia && !any(last)) last--;
+    const sl = arr => Array.from(arr).slice(first, last + 1);
+    const P = periods.slice(first, last + 1); const bb = {}; for (const k in b) bb[k] = sl(b[k]);
+    V = { ds, R, K: R.K, periods: P, ia: ia - first, b: bb, W: R.K.W };
+    return V;
+  }
+  function cum(arr) { let s = 0; return arr.map(v => (s += v)); }
+
+  // per-group metrics from a list of activities
+  function metrics(acts) {
+    const basis = state.basis; let W = 0, pw = 0, aw = 0, bac = 0, pv = 0, ev = 0, ac = 0, etc = 0, blF = -Infinity, fF = -Infinity, n = 0, done = 0, lab = 0, blLab = 0;
+    for (const a of acts) {
+      const w = ENG.weightOf(a, basis); W += w; pw += w * a._pf; aw += w * a.pct;
+      bac += a.blCost; pv += a._pv; ev += a.blCost * a.pct; ac += a.actCost; etc += a.remCost; lab += a.actLab; blLab += a.blLab;
+      if (!a.isLOE) { n++; if (a.status === 'TK_Complete') done++; if (a.blFinish) blF = Math.max(blF, a.blFinish.d); if (a.finish) fF = Math.max(fF, a.finish.d); }
+    }
+    const planned = W ? pw / W : null, actual = W ? aw / W : null;
+    return {
+      W, planned, actual, var: planned != null ? actual - planned : null, spi: planned ? actual / planned : null,
+      blF: isFinite(blF) ? blF : null, fF: isFinite(fF) ? fF : null,
+      finVar: isFinite(blF) && isFinite(fF) ? ENG.workDaysBetween(state.ds.projCal, fF, blF) : null,
+      bac, pv, ev, ac, etc, eac: ac + etc, cpi: ac ? ev / ac : null, spiC: pv ? ev / pv : null, sv: Math.round(ev - pv), cv: Math.round(ev - ac), vac: Math.round(bac - ac - etc), n, done, lab, blLab
+    };
+  }
+
+  // ---------- UI helpers ----------
+  function kpi(label, value, sub, c, title) { return '<div class="kpi"' + (title ? ' title="' + esc(title) + '"' : '') + '><div class="l">' + esc(label) + '</div><div class="v ' + (c || '') + '">' + value + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>'; }
+  function card(id, title, hint, tools, cls) { return '<div class="card ' + (cls || '') + '"><div class="head"><div><h3>' + esc(title) + '</h3>' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>' + (tools ? '<div class="tools">' + tools + '</div>' : '') + '</div><div class="chart" id="' + id + '"></div></div>'; }
+  const granName = () => ({ week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' })[state.gran];
+  const granAdj = () => ({ week: 'weekly', month: 'monthly', quarter: 'quarterly', year: 'yearly' })[state.gran];
+  function periodTitle(i) { const p = V.periods[i]; if (!p) return ''; return (state.gran === 'week' ? 'Week ending ' + F(p.e) : p.label + ' (' + F(p.s) + ' – ' + F(p.e) + ')') + (i === V.ia ? ' · values at data date ' + F(V.ds.dd.d) : i > V.ia ? ' · forecast' : ''); }
+  function csvDownload(name, rows) {
+    const s = rows.map(r => r.map(c => { const v = c == null ? '' : String(c); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + s], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  // sortable flat table
+  function table(el, cols, rows, opts = {}) {
+    const st = el.__sort || (el.__sort = { k: opts.sortKey || null, dir: opts.sortDir || 1 });
+    let data = rows.slice();
+    if (el.__q) { const q = el.__q.toLowerCase(); data = data.filter(r => cols.some(c => String(c.text ? c.text(r) : (r[c.k] ?? '')).toLowerCase().includes(q))); }
+    if (st.k) { const c = cols.find(c => c.k === st.k); const val = c && c.sv ? c.sv : (r => r[st.k]); data.sort((a, b) => { const x = val(a), y = val(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * st.dir; }); }
+    const lim = opts.limit || 600; const plim = state.printing && !opts.limit ? 45 : lim; const shown = data.slice(0, Math.min(lim, plim));
+    let h = '<div class="tbl-wrap"' + (opts.maxH ? ' style="max-height:' + opts.maxH + 'px"' : '') + '><table class="t"><thead><tr>' + cols.map(c => '<th data-k="' + c.k + '" class="' + (c.n ? 'n' : '') + '">' + esc(c.h) + (st.k === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '</tr></thead><tbody>';
+    h += shown.map(r => '<tr>' + cols.map(c => '<td class="' + (c.n ? 'n ' : '') + (c.wrap ? 'wrap ' : '') + (c.cls ? c.cls(r) : '') + '">' + (c.f ? c.f(r) : esc(r[c.k] ?? '')) + '</td>').join('') + '</tr>').join('');
+    if (!shown.length) h += '<tr><td colspan="' + cols.length + '" style="text-align:center;color:var(--text-muted);padding:18px">No activities match</td></tr>';
+    if (opts.total) h += '<tr class="tot">' + cols.map(c => '<td class="' + (c.n ? 'n' : '') + '">' + (opts.total[c.k] ?? '') + '</td>').join('') + '</tr>';
+    h += '</tbody></table></div>' + (data.length > shown.length ? '<div class="hint" style="margin-top:6px">Showing ' + shown.length + ' of ' + data.length + ' rows' + (state.printing ? ' (full list in the dashboard / CSV export).' : ' — use search or export CSV for all.') + '</div>' : '');
+    el.innerHTML = h;
+    el.querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; if (st.k === k) st.dir *= -1; else { st.k = k; st.dir = 1; } table(el, cols, rows, opts); });
+    el.__csv = () => [cols.map(c => c.h)].concat(data.map(r => cols.map(c => c.csv ? c.csv(r) : c.text ? c.text(r) : r[c.k])));
+  }
+  function searchBox(targetId) { return '<input type="text" class="search" placeholder="Search…" data-search="' + targetId + '">'; }
+  function csvBtn(targetId, name) { return '<button class="btn sm" data-csv="' + targetId + '" data-name="' + name + '">⬇ CSV</button>'; }
+  function wireTools(root, rerender) {
+    root.querySelectorAll('[data-search]').forEach(inp => { const el = $(inp.dataset.search); inp.value = el.__q || ''; inp.oninput = () => { el.__q = inp.value; rerender[inp.dataset.search](); }; });
+    root.querySelectorAll('[data-csv]').forEach(b => b.onclick = () => { const el = $(b.dataset.csv); if (el.__csv) csvDownload(b.dataset.name + '.csv', el.__csv()); });
+  }
+  // tree (pivot) table
+  function treeTable(el, levels, acts, cols, idp) {
+    const rows = [];
+    function walk(list, depth, path) {
+      const groups = new Map();
+      list.forEach(a => { const v = a._dv[levels[depth]]; let g = groups.get(v); if (!g) groups.set(v, g = []); g.push(a); });
+      const keys = [...groups.keys()].sort(natCmp);
+      for (const k of keys) {
+        const p = path + '›' + k; const m = metrics(groups.get(k));
+        const canOpen = depth < levels.length - 1; const open = state.expanded.has(idp + p);
+        rows.push({ depth, label: k, m, p, canOpen, open });
+        if (canOpen && open) walk(groups.get(k), depth + 1, p);
+      }
+    }
+    walk(acts, 0, '');
+    const tot = metrics(acts);
+    let h = '<div class="tbl-wrap"><table class="t"><thead><tr><th>' + esc(levels.map(l => DIMLABEL[l]).join(' → ')) + '</th>' + cols.map(c => '<th class="' + (c.n !== false ? 'n' : '') + '">' + esc(c.h) + '</th>').join('') + '</tr></thead><tbody>';
+    rows.forEach(r => { h += '<tr class="l' + r.depth + '"><td style="padding-left:' + (9 + r.depth * 18) + 'px">' + (r.canOpen ? '<span class="tg" data-p="' + esc(r.p) + '">' + (r.open ? '−' : '+') + '</span>' : '<span class="tg"></span>') + esc(r.label) + '</td>' + cols.map(c => '<td class="' + (c.n !== false ? 'n ' : '') + (c.cls ? c.cls(r.m, tot) : '') + '">' + c.f(r.m, tot) + '</td>').join('') + '</tr>'; });
+    h += '<tr class="tot"><td>Total</td>' + cols.map(c => '<td class="' + (c.n !== false ? 'n ' : '') + (c.cls ? c.cls(tot, tot) : '') + '">' + c.f(tot, tot) + '</td>').join('') + '</tr></tbody></table></div>';
+    el.innerHTML = h;
+    el.querySelectorAll('.tg[data-p]').forEach(t => t.onclick = () => { const k = idp + t.dataset.p; state.expanded.has(k) ? state.expanded.delete(k) : state.expanded.add(k); treeTable(el, levels, acts, cols, idp); });
+    el.__csv = () => [[levels.map(l => DIMLABEL[l]).join(' > ')].concat(cols.map(c => c.h))].concat(rows.map(r => ['  '.repeat(r.depth) + r.label].concat(cols.map(c => c.f(r.m, tot).replace(/<[^>]+>/g, ''))))).concat([['Total'].concat(cols.map(c => c.f(tot, tot).replace(/<[^>]+>/g, '')))]);
+  }
+  function natCmp(a, b) {
+    const sa = /^\(/.test(a), sb = /^\(/.test(b); if (sa !== sb) return sa ? 1 : -1;
+    return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+  }
+  function barCell(v, color) { const w = Math.max(0, Math.min(1, v || 0)) * 100; return '<div class="bar-cell"><span>' + pct(v) + '</span></div>'; }
+
+  // ---------- header & controls ----------
+  function renderHeader() {
+    const ds = state.ds; const has = !!ds;
+    $('emptyView').classList.toggle('hidden', has); $('dash').classList.toggle('hidden', !has);
+    $('ctlRow').classList.toggle('hidden', !has); $('tabRow').classList.toggle('hidden', !has);
+    if (!has) { $('projTitle').textContent = 'Turnaround Project Controls Dashboard'; $('projSub').textContent = 'Load a Primavera P6 .xer export to begin'; $('chips').innerHTML = ''; return; }
+    const p = ds.cur.proj;
+    const wbsRoot = [...ds.M.wbs.values()].find(w => w.proj_node_flag === 'Y');
+    $('projTitle').textContent = (p.proj_short_name || '') + (wbsRoot && wbsRoot.wbs_name ? ' — ' + wbsRoot.wbs_name : '');
+    $('projSub').textContent = ds.acts.length.toLocaleString() + ' activities · ' + ds.asgs.length.toLocaleString() + ' resource assignments · file: ' + ds.cur.file;
+    const blOk = !!ds.blP;
+    $('chips').innerHTML = '<span class="chip">Data date <b>' + F(ds.dd.d) + '</b></span>' +
+      '<span class="chip ' + (blOk ? 'ok' : 'warn') + '" title="' + esc(ds.blSource) + '">' + (blOk ? '✓ Baseline: <b>' + esc(ds.blP.name) + '</b>' : '⚠ No baseline – using Planned dates') + '</span>';
+    // segmented period
+    document.querySelectorAll('#granSeg button').forEach(b => b.classList.toggle('on', b.dataset.g === state.gran));
+    $('basisSel').value = state.basis;
+    // update selector
+    const ups = updatesList().slice().sort((a, b) => (a.dd ? a.dd.d : 0) - (b.dd ? b.dd.d : 0));
+    $('updSel').innerHTML = ups.map(u => '<option value="' + esc(u.key) + '"' + (u.key === state.curKey ? ' selected' : '') + '>' + esc(F(u.dd && u.dd.d) + ' · ' + u.name) + '</option>').join('');
+    $('updWrap').classList.toggle('hidden', ups.length < 2);
+    // filters
+    DIMKEYS.forEach(k => buildMS(k));
+    // tabs
+    document.querySelectorAll('#tabRow button').forEach(b => b.classList.toggle('on', b.dataset.t === state.tab));
+    // banner
+    const ban = $('banner');
+    if (!blOk && !state.bannerClosed) {
+      ban.classList.remove('hidden');
+      ban.innerHTML = '<div>⚠</div><div><b>No baseline project found in the loaded file(s).</b> Baseline values are taken from the update’s <i>Planned</i> dates and Budgeted cost/units. P6 moves the Planned dates of not-started activities to the current schedule, so finish variance and “late” counts will be understated. For true baseline comparison, either export the XER with the baseline included (P6 export: tick the assigned baseline project), or load the baseline XER together with the update — both files can be selected at once.</div><button class="btn sm x" id="banX">Dismiss</button>';
+      $('banX').onclick = () => { state.bannerClosed = true; ban.classList.add('hidden'); };
+    } else ban.classList.add('hidden');
+  }
+  function buildMS(k) {
+    const host = $('ms_' + k); const ds = state.ds;
+    const vals = [...new Set(ds.acts.map(a => a._dv[k]))].sort(natCmp);
+    const sel = state.filters[k];
+    const lbl = state.dims[k].kind === 'wbs' ? 'WBS level ' + state.dims[k].level : state.dims[k].types.join(' + ');
+    host.parentElement.querySelector('label').textContent = DIMLABEL[k]; host.parentElement.title = 'Source: ' + lbl;
+    const txt = !sel.length ? 'All' : sel.length === 1 ? sel[0] : sel.length + ' selected';
+    host.innerHTML = '<button type="button">' + esc(txt) + '</button>';
+    host.querySelector('button').onclick = e => {
+      e.stopPropagation(); closePops();
+      const pop = document.createElement('div'); pop.className = 'pop';
+      pop.innerHTML = '<div class="acts"><button class="btn sm" data-a="all">All</button><button class="btn sm" data-a="none">Clear</button></div>' + vals.map(v => '<label><input type="checkbox" value="' + esc(v) + '"' + (sel.includes(v) ? ' checked' : '') + '>' + esc(v) + '</label>').join('');
+      pop.onclick = ev => ev.stopPropagation();
+      pop.querySelectorAll('input').forEach(i => i.onchange = () => { state.filters[k] = [...pop.querySelectorAll('input:checked')].map(x => x.value); if (state.filters[k].length === vals.length) state.filters[k] = []; refresh(); host.querySelector('button').textContent = !state.filters[k].length ? 'All' : state.filters[k].length === 1 ? state.filters[k][0] : state.filters[k].length + ' selected'; });
+      pop.querySelector('[data-a=all]').onclick = () => { state.filters[k] = []; pop.querySelectorAll('input').forEach(i => i.checked = false); refresh(); host.querySelector('button').textContent = 'All'; };
+      pop.querySelector('[data-a=none]').onclick = pop.querySelector('[data-a=all]').onclick;
+      host.appendChild(pop);
+    };
+  }
+  function closePops() { document.querySelectorAll('.ms .pop').forEach(p => p.remove()); }
+  let refreshT = null;
+  function refresh() { clearTimeout(refreshT); refreshT = setTimeout(() => renderTab(), 60); }
+
+  function render() { renderHeader(); if (state.ds) renderTab(); }
+  const PRINT_TABS = [['exec', 'Executive Summary'], ['progress', 'Progress Analysis'], ['units', 'Unit Progress'], ['schedule', 'Schedule Performance'], ['cost', 'Cost Control'], ['resources', 'Resources'], ['period', 'Period Report']];
+  function printHeader(title, n, tot) {
+    const ds = state.ds, p = ds.cur.proj, wbsRoot = [...ds.M.wbs.values()].find(w => w.proj_node_flag === 'Y');
+    const cp = V.periods[V.ia]; const g = granName();
+    const perLbl = state.gran === 'week' ? 'Week ending ' + F(cp.e) : cp.label + ' (' + F(cp.s) + ' – ' + F(cp.e) + ')';
+    const fl = DIMKEYS.filter(k => state.filters[k].length).map(k => DIMLABEL[k] + ': ' + state.filters[k].join(', ')).join(' · ');
+    return '<div class="print-head"><div class="ph-l"><div class="t1">' + esc((p.proj_short_name || '') + (wbsRoot ? ' — ' + wbsRoot.wbs_name : '')) + '</div><div class="t2">' + ({ week: 'Weekly', month: 'Monthly', quarter: 'Quarterly', year: 'Yearly' })[state.gran] + ' Progress Report · ' + esc(title) + '</div><div class="t3">' + (fl ? 'Filter: ' + esc(fl) : 'Whole project (no filters)') + ' · progress weight: ' + basisLabel() + '</div></div>' +
+      '<div class="ph-r"><div>Data date<b>' + F(ds.dd.d) + '</b></div><div>Reporting ' + g.toLowerCase() + '<b>' + esc(perLbl) + '</b></div><div>Baseline<b>' + esc(ds.blP ? ds.blP.name : 'Planned dates') + '</b></div><div>Page<b>' + n + ' / ' + tot + '</b></div></div></div>';
+  }
+  function preparePrint() {
+    state.printing = true; CH.opts.hScale = 0.72; document.body.classList.add('printing');
+    computeView();
+    const dash = $('dash'); dash.innerHTML = '';
+    const fns = { exec: tabExec, progress: tabProgress, units: tabUnits, schedule: tabSchedule, cost: tabCost, resources: tabResources, period: tabPeriod };
+    const pages = [];
+    PRINT_TABS.forEach(([t, title], i) => {
+      const sec = document.createElement('section'); sec.className = 'print-page';
+      const body = document.createElement('div'); sec.appendChild(body); dash.appendChild(sec);
+      fns[t](body);
+      sec.querySelectorAll('[id]').forEach(el => { el.id = 'p' + i + '_' + el.id; });
+      pages.push([sec, title]);
+      if (t === 'resources') { // one page per large table, each with its own header
+        const parts = [...body.children].slice(2);
+        const names = ['Resources – Resource Summary', 'Resources – Deployment by ' + granName().toLowerCase()];
+        parts.forEach((pt, j) => { const s2 = document.createElement('section'); s2.className = 'print-page'; const b2 = document.createElement('div'); pt.style.marginTop = '0'; b2.appendChild(pt); s2.appendChild(b2); dash.appendChild(s2); pages.push([s2, names[j] || title]); });
+      }
+    });
+    pages.forEach(([sec, title], i) => sec.insertAdjacentHTML('afterbegin', printHeader(title, i + 1, pages.length)));
+  }
+  function endPrint() { if (!state.printing) return; state.printing = false; CH.opts.hScale = 1; document.body.classList.remove('printing'); renderTab(); }
+  async function printAll() {
+    if (!state.ds) { window.print(); return; }
+    showLoading('Preparing A3 report – all pages…');
+    await new Promise(r => setTimeout(r, 30));
+    preparePrint(); hideLoading();
+    await new Promise(r => setTimeout(r, 250));
+    state.viaButton = true; window.print(); state.viaButton = false;
+  }
+  window.addEventListener('beforeprint', () => { if (state.ds && !state.printing) preparePrint(); });
+  window.addEventListener('afterprint', () => setTimeout(endPrint, 50));
+  window.P6PREP = preparePrint; window.P6END = endPrint;
+  window.P6PRINT = printAll;
+  function renderTab() {
+    if (!state.ds) return;
+    computeView();
+    const v = $('dash'); v.innerHTML = '';
+    const fns = { exec: tabExec, progress: tabProgress, units: tabUnits, schedule: tabSchedule, cost: tabCost, resources: tabResources, period: tabPeriod, data: tabData };
+    (fns[state.tab] || tabExec)(v);
+  }
+
+  // ---------- shared chart builders ----------
+  function sCurve(el) {
+    const W = V.W || 1, ia = V.ia;
+    const cp = cum(V.b.pW).map(v => v / W); if (ia >= 0) cp[ia] = V.K.planned; // data-date point = planned at the data date (as P6)
+    const ca = cum(V.b.aW).map((v, i) => i <= ia ? v / W : null);
+    const aDD = ca[ia] != null ? ca[ia] : 0; let fc = aDD * W; const cf = V.b.fW.map((v, i) => { if (i < ia) return null; if (i === ia) return aDD; fc += v; return fc / W; });
+    // include forecast part of the DD period in the next point
+    if (ia >= 0 && ia + 1 < cf.length) { let s = aDD * W; for (let i = ia; i < cf.length; i++) { s += V.b.fW[i]; if (i > ia) cf[i] = s / W; } }
+    CH.line(el, { labels: V.periods.map(p => p.label), series: [{ name: 'Baseline planned', color: '--s-plan', values: cp }, { name: 'Actual', color: '--s-act', values: ca }, { name: 'Forecast', color: '--s-fcst', values: cf, dash: true }], fmt: pctAxis, yMax: 1, yRange: [0, 1], ddIdx: ia, tipTitle: periodTitle, height: 300 });
+  }
+  function periodBars(el, withFcst) {
+    const W = V.W || 1, ia = V.ia;
+    const series = [{ name: 'Baseline planned', color: '--s-plan', values: V.b.pW.map(v => v / W) }, { name: 'Actual', color: '--s-act', values: V.b.aW.map((v, i) => i <= ia ? v / W : null) }];
+    if (withFcst) series.push({ name: 'Forecast', color: '--s-fcst', values: V.b.fW.map((v, i) => i >= ia ? v / W : null) });
+    CH.columns(el, { labels: V.periods.map(p => p.label), series, fmt: pctAxis, ddIdx: ia, ddFrac: 1, tipTitle: periodTitle, height: 280 });
+  }
+  function unitBars(el) {
+    const groups = [...groupBy(V.R.acts, 'unit').entries()].filter(([k]) => !/^\(/.test(k) || groupBy(V.R.acts, 'unit').size === 1).sort((a, b) => natCmp(a[0], b[0]));
+    const ms = groups.map(([k, l]) => [k, metrics(l)]);
+    CH.hbar(el, { cats: ms.map(x => x[0]), series: [{ name: 'Planned %', color: '--s-plan', values: ms.map(x => x[1].planned || 0) }, { name: 'Actual %', color: '--s-act', values: ms.map(x => x[1].actual || 0) }], fmt: (v, ax) => ax ? (v * 100).toFixed(0) + '%' : pct(v), max: 1, extraTip: i => [{ name: 'Variance', color: 'transparent', v: ms[i][1].var, fmt: v => (v >= 0 ? '+' : '') + pct(v) }, { name: 'SPI', color: 'transparent', v: ms[i][1].spi, fmt: ratio }] });
+  }
+  function groupBy(acts, k) { const m = new Map(); acts.forEach(a => { const v = a._dv[k]; let l = m.get(v); if (!l) m.set(v, l = []); l.push(a); }); return m; }
+
+  // ---------- TAB: Executive summary ----------
+  function tabExec(v) {
+    const K = V.K;
+    v.innerHTML = '<div class="kpis">' +
+      kpi('Planned % (baseline)', pct(K.planned, 2), 'at data date ' + F(V.ds.dd.d)) +
+      kpi('Actual %', pct(K.actual, 2), basisLabel() + ' weighted') +
+      kpi('Progress variance', (K.var >= 0 ? '+' : '') + pct(K.var, 2), 'actual − planned', cls(K.var)) +
+      kpi('SPI (progress)', ratio(K.spiP), 'actual ÷ planned', idxCls(K.spiP)) +
+      kpi('Baseline finish', F(K.blFinish), 'BL start ' + F(K.blStart)) +
+      kpi('Forecast finish', F(K.fcstFinish), 'current schedule') +
+      kpi('Finish variance', sdays(K.finVarWD), 'working days · ' + sdays(K.finVarCD) + ' calendar', cls(K.finVarWD), 'Baseline finish − forecast finish; negative = late') +
+      kpi('Activities complete', K.completed + ' / ' + K.total, pct(K.total ? K.completed / K.total : 0) + ' by count') +
+      kpi('BAC', money(K.BAC), 'budget at completion') + kpi('PV', money(K.PV), 'planned value at DD') + kpi('EV', money(K.EV), 'earned value') + kpi('AC', money(K.AC), 'actual cost') +
+      kpi('CPI', ratio(K.CPI), 'EV ÷ AC', idxCls(K.CPI)) + kpi('SPI (cost)', ratio(K.SPI), 'EV ÷ PV', idxCls(K.SPI)) +
+      kpi('Labour hrs to date', hrs(K.labAct), 'of ' + hrs(K.labBL) + ' BL hrs') +
+      kpi('In progress / Not started', K.inprog + ' / ' + K.notstarted, '') +
+      kpi('Critical (TF ≤ 0)', K.critical, K.negFloat + ' with negative float', K.critical ? 'bad' : '') +
+      kpi('Late finish vs BL', K.lateFinish, K.overdue + ' overdue (BL finish passed)', K.lateFinish ? 'warnc' : '') +
+      '</div>' +
+      '<div class="grid g32">' + card('cS', 'Cumulative progress S-curve (' + granAdj() + ')', 'Baseline planned vs actual vs forecast, ' + basisLabel().toLowerCase() + ' weighted. Hover for values.') + card('cU', 'Progress by ' + DIMLABEL.unit.toLowerCase() + ' at data date', 'Planned vs actual % of each group’s own weight') + '</div>' +
+      '<div class="grid g2" style="margin-top:14px">' + card('tM', 'Key milestones', 'Baseline vs forecast/actual date · variance in working days (negative = late)', csvBtn('tM', 'milestones')) + card('tH', 'Update history', 'One row per loaded update (load several XER updates together to see the trend)') + '</div>';
+    sCurve($('cS')); unitBars($('cU'));
+    const ms = V.R.acts.filter(a => a.isMile);
+    table($('tM'), [
+      { k: 'code', h: 'ID' }, { k: 'name', h: 'Milestone', wrap: 1 },
+      { k: 'bl', h: 'Baseline', sv: r => r.blFinish && r.blFinish.d, f: r => F(r.blFinish && (r.type === 'TT_Mile' ? r.blStart.d : r.blFinish.d)), text: r => F(r.blFinish && r.blFinish.d) },
+      { k: 'fc', h: 'Forecast / Actual', sv: r => r.finish && r.finish.d, f: r => F(r.finish && (r.type === 'TT_Mile' ? r.start.d : r.finish.d)) + (r.status === 'TK_Complete' ? ' A' : ''), text: r => F(r.finish && r.finish.d) },
+      { k: 'finVar', h: 'Var (wd)', n: 1, f: r => '<span class="' + cls(r.finVar) + '">' + sdays(r.finVar) + '</span>', text: r => r.finVar },
+      { k: 'status', h: 'Status', f: r => ST[r.status] || r.status, text: r => ST[r.status] }
+    ], ms, { sortKey: 'bl', maxH: 360 });
+    wireTools(v, {});
+    historyTable($('tH'));
+  }
+  function basisLabel() { return ({ cost: 'Cost', labour: 'Labour-hours', duration: 'Duration', equal: 'Equal-weight' })[state.basis]; }
+  function historyTable(el) {
+    const ups = updatesList().slice().sort((a, b) => (a.dd ? a.dd.d : 0) - (b.dd ? b.dd.d : 0));
+    const rows = ups.map(u => {
+      const ds = getDS(u); if (!ds.acts[0] || !ds.acts[0]._dv) { const save = state.ds; state.ds = ds; applyDims(); state.ds = save; }
+      const R = ENG.compute(ds, { filter: filterFn(), basis: state.basis, dims: state.dims, groupKey: 'unit' });
+      return { u, ds, K: R.K };
+    });
+    table(el, [
+      { k: 'dd', h: 'Data date', sv: r => r.u.dd.d, f: r => F(r.u.dd.d) + (r.u.key === state.curKey ? ' ●' : '') },
+      { k: 'name', h: 'Update', f: r => esc(r.u.name) },
+      { k: 'p', h: 'Planned %', n: 1, f: r => pct(r.K.planned, 2) }, { k: 'a', h: 'Actual %', n: 1, f: r => pct(r.K.actual, 2) },
+      { k: 'v', h: 'Var', n: 1, f: r => '<span class="' + cls(r.K.var) + '">' + pct(r.K.var) + '</span>' },
+      { k: 's', h: 'SPI', n: 1, f: r => ratio(r.K.spiP) }, { k: 'ff', h: 'Forecast finish', f: r => F(r.K.fcstFinish) },
+      { k: 'fv', h: 'Finish var (wd)', n: 1, f: r => sdays(r.K.finVarWD) }, { k: 'cpi', h: 'CPI', n: 1, f: r => ratio(r.K.CPI) }
+    ], rows, { maxH: 360 });
+  }
+
+  // ---------- TAB: Progress analysis ----------
+  function tabProgress(v) {
+    const K = V.K;
+    v.innerHTML = '<div class="kpis">' + kpi('Planned %', pct(K.planned, 2), 'at data date ' + F(V.ds.dd.d)) + kpi('Actual %', pct(K.actual, 2)) + kpi('Progress variance', (K.var >= 0 ? '+' : '') + pct(K.var, 2), '', cls(K.var)) + kpi('SPI (progress)', ratio(K.spiP), '', idxCls(K.spiP)) + kpi('Weight basis', basisLabel(), 'total weight ' + (state.basis === 'cost' ? money(K.W) : hrs(K.W))) + kpi('Remaining to plan', pct(1 - K.actual), 'work left to earn') + '</div>' +
+      '<div class="grid g2">' + card('cS', 'Cumulative S-curve – planned / actual / forecast', granName() + ' periods · forecast = remaining work spread over the current schedule') + card('cP', 'Progress per ' + granName().toLowerCase() + ' (% of total weight)', 'Columns after the data date show forecast') + '</div>' +
+      '<div class="grid g2" style="margin-top:14px">' + card('cSPI', 'Cumulative SPI trend (actual ÷ planned)', 'Dashed line = 1.00 (on plan)') + card('tD', 'Progress by discipline / equipment', 'Click + to drill down', csvBtn('tD', 'progress_by_discipline')) + '</div>';
+    sCurve($('cS')); periodBars($('cP'), true);
+    const W = V.W || 1, cp = cum(V.b.pW), ca = cum(V.b.aW);
+    const spi = cp.map((p, i) => i <= V.ia && p > W * 1e-4 ? ca[i] / p : null);
+    CH.line($('cSPI'), { labels: V.periods.map(p => p.label), series: [{ name: 'Cumulative SPI', color: '--s-plan', values: spi }], fmt: (v, ax) => ax ? (+v.toFixed(2)) + '' : ratio(v), refLine: 1, yRange: [0, Math.max(1.5, Math.ceil(Math.max(...spi.filter(x => x != null), 1) * 2) / 2)], ddIdx: V.ia, tipTitle: periodTitle, height: 260 });
+    treeTable($('tD'), ['disc', 'floor'], V.R.acts, progCols(), 'pd');
+    wireTools(v, {});
+  }
+  function progCols() {
+    return [
+      { h: 'Weight share', f: (m, t) => pct(t.W ? m.W / t.W : 0) },
+      { h: 'Planned %', f: m => pct(m.planned) }, { h: 'Actual %', f: m => pct(m.actual) },
+      { h: 'Variance', f: m => (m.var >= 0 ? '+' : '') + pct(m.var), cls: m => cls(m.var) },
+      { h: 'SPI', f: m => ratio(m.spi), cls: m => idxCls(m.spi) },
+      { h: 'Status', n: false, f: m => statusPill(m.var) }
+    ];
+  }
+
+  // ---------- TAB: Unit progress ----------
+  function tabUnits(v) {
+    v.innerHTML = '<div class="grid g32">' + card('tU', 'Progress summary – ' + DIMLABEL.unit + ' → Equipment / Level → Discipline', 'Click + to drill down · finish variance in working days (negative = late)', csvBtn('tU', 'unit_progress')) + card('cW', 'This ' + granName().toLowerCase() + ': planned vs actual by ' + DIMLABEL.unit.toLowerCase(), esc(periodTitle(V.ia)) + ' · % of each group’s weight') + '</div>' +
+      '<div style="margin-top:14px">' + card('tMx', 'Actual progress per ' + granName().toLowerCase() + ' by ' + DIMLABEL.unit.toLowerCase(), '% of the group’s weight earned in each period (up to the data date) · darker = more progress', csvBtn('tMx', 'period_progress_by_unit')) + '</div>';
+    treeTable($('tU'), ['unit', 'floor', 'disc'], V.R.acts, progCols().concat([
+      { h: 'BL finish', f: m => F(m.blF) }, { h: 'Forecast finish', f: m => F(m.fF) },
+      { h: 'Finish var', f: m => sdays(m.finVar), cls: m => cls(m.finVar) }
+    ]), 'u');
+    // this period by unit
+    const cp = V.periods[V.ia]; const gs = [...V.R.groups.values()].filter(g => g.W > 0).sort((a, b) => natCmp(a.name, b.name));
+    const cut = V.ds.ddCut;
+    const pl = gs.map(g => ENG.sumRange(V.R, g.pW, cp.s, cut) / g.W), ac = gs.map(g => ENG.sumRange(V.R, g.aW, cp.s, cut) / g.W);
+    CH.hbar($('cW'), { cats: gs.map(g => g.name), series: [{ name: 'Planned', color: '--s-plan', values: pl }, { name: 'Actual', color: '--s-act', values: ac }], fmt: (v, ax) => ax ? (v * 100).toFixed(1) + '%' : pct(v, 2) });
+    // matrix
+    const per = V.periods.slice(state.printing ? Math.max(0, V.ia - 13) : 0, V.ia + 1);
+    const cols = per.map(p => p.label);
+    const data = gs.map(g => { const arr = ENG.bucket(V.R, ENG.buildPeriods(V.ds.lo, V.ds.hi, state.gran, weekEndDay()), g.aW); const off = ENG.buildPeriods(V.ds.lo, V.ds.hi, state.gran, weekEndDay()).findIndex(p => p.key === per[0].key); return { name: g.name, vals: per.map((p, i) => arr[off + i] / g.W) }; });
+    let mx = 0; data.forEach(r => r.vals.forEach(x => mx = Math.max(mx, x)));
+    let h = '<div class="tbl-wrap"><table class="t"><thead><tr><th style="left:0;z-index:2">' + esc(DIMLABEL.unit) + '</th>' + cols.map(c => '<th class="n">' + esc(c) + '</th>').join('') + '</tr></thead><tbody>';
+    data.forEach(r => { h += '<tr><td style="position:sticky;left:0;background:var(--surface-1);font-weight:600">' + esc(r.name) + '</td>' + r.vals.map(x => { const t = mx ? x / mx : 0; return '<td class="n" style="background:color-mix(in srgb, var(--heat-1) ' + Math.round(t * 85) + '%, var(--heat-0));color:' + (t > 0.55 ? '#fff' : 'inherit') + '">' + (x > 0.00005 ? (x * 100).toFixed(1) : '') + '</td>'; }).join('') + '</tr>'; });
+    h += '</tbody></table></div>';
+    $('tMx').innerHTML = h;
+    $('tMx').__csv = () => [[DIMLABEL.unit].concat(cols)].concat(data.map(r => [r.name].concat(r.vals.map(x => (x * 100).toFixed(2)))));
+    const wrap = $('tMx').querySelector('.tbl-wrap'); wrap.scrollLeft = wrap.scrollWidth;
+    wireTools(v, {});
+  }
+
+  // ---------- TAB: Schedule performance ----------
+  function tabSchedule(v) {
+    const K = V.K;
+    v.innerHTML = '<div class="kpis">' + kpi('Planned complete (BL)', K.plannedComplete, 'BL finish before data date') + kpi('Completed', K.completed, K.overdue + ' overdue vs BL', '') + kpi('In progress', K.inprog) + kpi('Late start', K.lateStart, 'start later than BL', K.lateStart ? 'warnc' : '') + kpi('Late finish', K.lateFinish, 'finish later than BL', K.lateFinish ? 'warnc' : '') + kpi('Critical (P6)', K.critical, 'open activities with TF ≤ 0', K.critical ? 'bad' : '') + kpi('Negative float', K.negFloat, 'open activities with TF < 0', K.negFloat ? 'bad' : '') + kpi('Finish variance', sdays(K.finVarWD), 'working days vs BL', cls(K.finVarWD)) + '</div>' +
+      '<div class="grid g32">' + card('cG', 'Summary Gantt – baseline vs actual vs forecast', 'Grey = baseline · orange = actual · green = remaining forecast · ◆ = baseline finish', '<select id="gDim">' + DIMKEYS.map(k => '<option value="' + k + '"' + (state.ganttDim === k ? ' selected' : '') + '>By ' + DIMLABEL[k] + '</option>').join('') + '</select>') + card('cB', 'Finish variance vs baseline', 'Activities per band (working days)') + '</div>' +
+      '<div style="margin-top:14px">' + card('tDl', 'Delayed activities – forecast/actual finish later than baseline', 'Negative = late · TF = total float (days)', searchBox('tDl') + csvBtn('tDl', 'delayed_activities')) + '</div>';
+    $('gDim').onchange = e => { state.ganttDim = e.target.value; tabSchedule(v); };
+    const gm = groupBy(V.R.acts.filter(a => !a.isLOE), state.ganttDim);
+    const rows = [...gm.entries()].sort((a, b) => natCmp(a[0], b[0])).map(([k, l]) => {
+      let bs = Infinity, bf = -Infinity, as = Infinity, af = -Infinity, ff = -Infinity, allDone = true, anyStarted = false;
+      l.forEach(a => { if (a.blStart) bs = Math.min(bs, a.blStart.d); if (a.blFinish) bf = Math.max(bf, a.blFinish.d); if (a.aS) { as = Math.min(as, a.aS.d); anyStarted = true; } if (a.aF) af = Math.max(af, a.aF.d); if (a.status !== 'TK_Complete') allDone = false; if (a.finish) ff = Math.max(ff, a.finish.d); });
+      const m = metrics(l);
+      return { label: k, bs: isFinite(bs) ? bs : null, bf: isFinite(bf) ? bf : null, as: anyStarted ? as : null, af: anyStarted ? (allDone ? af : V.ds.ddCut - 1) : null, fs: allDone ? null : Math.max(V.ds.ddCut, anyStarted ? V.ds.ddCut : Math.min(...l.filter(a => a.start).map(a => a.start.d))), ff: allDone ? null : ff, m };
+    });
+    CH.gantt($('cG'), { rows, dd: V.ds.ddCut, rowText: r => (r.ff != null ? 'FC ' + F(r.ff) : 'AF ' + F(r.af)) + ' · ' + sdays(r.m.finVar), tip: r => '<div class="t">' + esc(r.label) + '</div>' + [['BL start', F(r.bs)], ['BL finish', F(r.bf)], ['Actual start', F(r.as)], [r.ff == null ? 'Actual finish' : 'Forecast finish', F(r.ff == null ? r.af : r.ff)], ['Finish variance', sdays(r.m.finVar) + ' (wd)'], ['Planned / actual', pct(r.m.planned) + ' / ' + pct(r.m.actual)]].map(x => '<div class="r"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') });
+    // bands
+    const bands = [['On time / early', x => x >= 0], ['1–5 d late', x => x < 0 && x >= -5], ['6–10 d', x => x < -5 && x >= -10], ['11–20 d', x => x < -10 && x >= -20], ['21–30 d', x => x < -20 && x >= -30], ['> 30 d late', x => x < -30]];
+    const real = V.R.acts.filter(a => !a.isLOE && a.finVar != null);
+    CH.columns($('cB'), { labels: bands.map(b => b[0]), series: [{ name: 'Activities', color: '--s-act', values: bands.map(b => real.filter(a => b[1](a.finVar)).length) }], fmt: (v, ax) => ax ? (+v.toFixed(0)) + '' : String(v), height: 280 });
+    const del = V.R.acts.filter(a => !a.isLOE && a.finVar != null && a.finVar < 0);
+    const cols = [
+      { k: 'code', h: 'Activity ID' }, { k: 'name', h: 'Activity name', wrap: 1 }, { k: 'unit', h: DIMLABEL.unit, f: r => esc(r._dv.unit), text: r => r._dv.unit, sv: r => r._dv.unit },
+      { k: 'status', h: 'Status', f: r => ST[r.status], text: r => ST[r.status] },
+      { k: 'blf', h: 'BL finish', sv: r => r.blFinish.d, f: r => F(r.blFinish.d), text: r => F(r.blFinish.d) },
+      { k: 'ff', h: 'Forecast / actual finish', sv: r => r.finish.d, f: r => F(r.finish.d) + (r.aF ? ' A' : ''), text: r => F(r.finish.d) },
+      { k: 'finVar', h: 'Delay (wd)', n: 1, f: r => '<span class="bad">' + r.finVar + '</span>', text: r => r.finVar },
+      { k: 'tf', h: 'TF (d)', n: 1, f: r => r.tf == null || r.status === 'TK_Complete' ? '—' : (+r.tf.toFixed(1)), text: r => r.tf }
+    ];
+    const rr = { tDl: () => table($('tDl'), cols, del, { sortKey: 'finVar', sortDir: 1, limit: state.printing ? 14 : 600 }) }; rr.tDl();
+    wireTools(v, rr);
+  }
+
+  // ---------- TAB: Cost control ----------
+  function tabCost(v) {
+    const K = V.K;
+    v.innerHTML = '<div class="kpis">' + kpi('BAC', money(K.BAC), 'baseline budget') + kpi('PV', money(K.PV), 'planned value at DD') + kpi('EV', money(K.EV), 'BAC × % complete') + kpi('AC', money(K.AC), 'actual cost to date') + kpi('SV', money(K.SV), 'EV − PV', cls(K.SV)) + kpi('CV', money(K.CV), 'EV − AC', cls(K.CV)) + kpi('SPI (cost)', ratio(K.SPI), 'EV ÷ PV', idxCls(K.SPI)) + kpi('CPI', ratio(K.CPI), 'EV ÷ AC', idxCls(K.CPI)) +
+      kpi('ETC (P6)', money(K.ETC), 'remaining cost') + kpi('EAC (P6)', money(K.EAC), 'AC + ETC') + kpi('VAC', money(K.VAC), 'BAC − EAC', cls(K.VAC)) + kpi('TCPI', ratio(K.TCPI), '(BAC−EV) ÷ (BAC−AC)', K.TCPI > 1.05 ? 'bad' : '') + kpi('Cost % spent', pct(K.spent), 'AC ÷ BAC') + kpi('Current budget', money(K.budget), 'update budgeted cost') + '</div>' +
+      '<div class="grid g2">' + card('cEV', 'Earned value S-curve (cumulative, ' + granAdj() + ')', 'PV = baseline cost spread · EV = earned against baseline · forecast = AC + remaining cost') + card('cCF', granName() + 'ly cash flow – baseline vs actual vs forecast', 'Cost per period') + '</div>' +
+      '<div style="margin-top:14px">' + card('tC', 'Cost performance by ' + DIMLABEL.unit.toLowerCase() + ' / ' + DIMLABEL.phase.toLowerCase(), 'Click + to drill down', csvBtn('tC', 'cost_performance')) + '</div>';
+    const ia = V.ia; const cpv = cum(V.b.blC), cev = cum(V.b.evC), cac = cum(V.b.acC); if (ia >= 0) cpv[ia] = V.K.PV;
+    let s = cac[ia] || 0; const cf = V.b.rmC.map((x, i) => { if (i < ia) return null; s += x; return i === ia ? cac[ia] + x : s; });
+    s = (cac[ia] || 0); for (let i = ia; i < cf.length; i++) { s += V.b.rmC[i]; cf[i] = s; } if (ia >= 0) { cf[ia] = cac[ia] + V.b.rmC[ia]; }
+    CH.line($('cEV'), { labels: V.periods.map(p => p.label), series: [{ name: 'PV (baseline)', color: '--s-plan', values: cpv }, { name: 'EV', color: '--s-fcst', values: cev.map((x, i) => i <= ia ? x : null) }, { name: 'AC', color: '--s-act', values: cac.map((x, i) => i <= ia ? x : null) }, { name: 'Forecast (EAC)', color: '--s-act', values: cf, dash: true }], fmt: money, ddIdx: ia, tipTitle: periodTitle, height: 300 });
+    CH.columns($('cCF'), { labels: V.periods.map(p => p.label), series: [{ name: 'Baseline', color: '--s-plan', values: V.b.blC }, { name: 'Actual', color: '--s-act', values: V.b.acC.map((x, i) => i <= ia ? x : null) }, { name: 'Forecast', color: '--s-fcst', values: V.b.rmC.map((x, i) => i >= ia ? x : null) }], fmt: money, ddIdx: ia, ddFrac: 1, tipTitle: periodTitle, height: 300 });
+    treeTable($('tC'), ['unit', 'phase'], V.R.acts, [
+      { h: 'BAC', f: m => money(m.bac) }, { h: 'PV', f: m => money(m.pv) }, { h: 'EV', f: m => money(m.ev) }, { h: 'AC', f: m => money(m.ac) },
+      { h: 'SV', f: m => money(m.sv), cls: m => cls(m.sv) }, { h: 'CV', f: m => money(m.cv), cls: m => cls(m.cv) },
+      { h: 'SPI', f: m => ratio(m.spiC), cls: m => idxCls(m.spiC) }, { h: 'CPI', f: m => ratio(m.cpi), cls: m => idxCls(m.cpi) },
+      { h: 'ETC', f: m => money(m.etc) }, { h: 'EAC', f: m => money(m.eac) }, { h: 'VAC', f: m => money(m.vac), cls: m => cls(m.vac) }
+    ], 'c');
+    wireTools(v, {});
+  }
+
+  // ---------- TAB: Resources ----------
+  function tabResources(v) {
+    const K = V.K;
+    v.innerHTML = '<div class="kpis">' + kpi('Labour hrs to date', hrs(K.labAct), 'actual') + kpi('BL labour hrs to date', hrs(K.labBLdd), 'baseline planned at DD') + kpi('Earned labour hrs', hrs(K.labEarned), 'BL hrs × % complete') + kpi('Labour productivity index', ratio(K.labPI), 'earned ÷ actual (>1 = efficient)', idxCls(K.labPI)) + kpi('Total BL labour hrs', hrs(K.labBL), 'remaining ' + hrs(K.labRem)) + kpi('Equipment hrs to date', hrs(K.eqAct), 'of ' + hrs(K.eqBL) + ' BL hrs') + '</div>' +
+      card('cR', 'Labour and equipment histogram – hours per ' + granName().toLowerCase(), 'Actual up to the data date, P6 remaining after it (faded) · line = baseline total') +
+      '<div style="margin-top:14px">' + card('tR', 'Resource summary', 'Quantities in resource units (hours for labour & equipment)', '<select id="rType"><option value="all">All types</option><option value="RT_Labor">Labour</option><option value="RT_Equip">Equipment</option><option value="RT_Mat">Material</option></select>' + searchBox('tR') + csvBtn('tR', 'resource_summary')) + '</div>' +
+      '<div style="margin-top:14px">' + card('tRD', 'Resource deployment by ' + granName().toLowerCase(), 'Rows = resources, columns = periods' + (state.resType === 'all' ? ' · labour & equipment hours (choose “Material” above for material quantities)' : ''), '<select id="rMeas"><option value="af">Actual + forecast</option><option value="bl">Baseline</option><option value="ac">Actual</option><option value="rm">Forecast (remaining)</option></select>' + csvBtn('tRD', 'resource_deployment')) + '</div>';
+    $('rType').value = state.resType; $('rMeas').value = state.resMeasure;
+    $('rType').onchange = e => { state.resType = e.target.value; tabResources(v); };
+    $('rMeas').onchange = e => { state.resMeasure = e.target.value; tabResources(v); };
+    const ia = V.ia;
+    CH.columns($('cR'), { labels: V.periods.map(p => p.label), stacked: true, series: [{ name: 'Labour hrs', color: '--s-plan', values: V.b.acL.map((x, i) => x + V.b.rmL[i]) }, { name: 'Equipment hrs', color: '--s-4', values: V.b.acE.map((x, i) => x + V.b.rmE[i]) }], lines: [{ name: 'Baseline (labour + equip)', color: '--text-primary', values: V.b.blL.map((x, i) => x + V.b.blE[i]), dash: true }], fadeFrom: ia, fmt: hrs, ddIdx: ia, ddFrac: 1, tipTitle: periodTitle, height: 300 });
+    const res = [...V.R.res.values()].filter(r => state.resType === 'all' || r.type === state.resType);
+    const TN = { RT_Labor: 'Labour', RT_Equip: 'Equipment', RT_Mat: 'Material' };
+    const tot = { name: 'Total', blQ: 0, blQdd: 0, acQ: 0, rmQ: 0, blC: 0, acC: 0, rmC: 0 }; const qtyOK = r => state.resType !== 'all' || r.type !== 'RT_Mat';
+    res.forEach(r => { for (const k in tot) if (k !== 'name' && (/C$/.test(k) || qtyOK(r))) tot[k] += r[k]; });
+    const cols = [
+      { k: 'code', h: 'Resource ID' }, { k: 'name', h: 'Resource name' }, { k: 'type', h: 'Type', f: r => TN[r.type] || r.type, text: r => TN[r.type] },
+      { k: 'blQ', h: 'BL qty', n: 1, f: r => hrs(r.blQ) }, { k: 'blQdd', h: 'BL to date', n: 1, f: r => hrs(r.blQdd) }, { k: 'acQ', h: 'Actual', n: 1, f: r => hrs(r.acQ) },
+      { k: 'rmQ', h: 'Remaining', n: 1, f: r => hrs(r.rmQ) }, { k: 'atc', h: 'At completion', n: 1, sv: r => r.acQ + r.rmQ, f: r => hrs(r.acQ + r.rmQ), text: r => r.acQ + r.rmQ },
+      { k: 'var', h: 'Variance (BL − AtC)', n: 1, sv: r => r.blQ - r.acQ - r.rmQ, f: r => '<span class="' + cls(r.blQ - r.acQ - r.rmQ) + '">' + hrs(r.blQ - r.acQ - r.rmQ) + '</span>', text: r => r.blQ - r.acQ - r.rmQ },
+      { k: 'blC', h: 'BL cost', n: 1, f: r => money(r.blC) }, { k: 'acC', h: 'Actual cost', n: 1, f: r => money(r.acC) }, { k: 'rmC', h: 'Remaining cost', n: 1, f: r => money(r.rmC) }
+    ];
+    const rr = { tR: () => table($('tR'), cols, res, { sortKey: 'code', total: { code: state.resType === 'all' ? 'Total (qty = labour + equip hrs)' : 'Total', blQ: hrs(tot.blQ), blQdd: hrs(tot.blQdd), acQ: hrs(tot.acQ), rmQ: hrs(tot.rmQ), atc: hrs(tot.acQ + tot.rmQ), var: hrs(tot.blQ - tot.acQ - tot.rmQ), blC: money(tot.blC), acC: money(tot.acC), rmC: money(tot.rmC) } }) };
+    rr.tR();
+    // deployment matrix
+    const allP = ENG.buildPeriods(V.ds.lo, V.ds.hi, state.gran, weekEndDay()); const off = allP.findIndex(p => p.key === V.periods[0].key);
+    const meas = state.resMeasure;
+    const mat = res.filter(r => state.resType !== 'all' || r.type !== 'RT_Mat').slice().sort((a, b) => natCmp(a.code || a.name, b.code || b.name)).map(r => {
+      let arr; if (meas === 'bl') arr = ENG.bucket(V.R, allP, r.bl); else if (meas === 'ac') arr = ENG.bucket(V.R, allP, r.ac); else if (meas === 'rm') arr = ENG.bucket(V.R, allP, r.rm);
+      else { const a = ENG.bucket(V.R, allP, r.ac), b = ENG.bucket(V.R, allP, r.rm); arr = a.map((x, i) => x + b[i]); }
+      return { r, vals: V.periods.map((p, i) => arr[off + i]) };
+    }).filter(x => x.vals.some(y => y > 0.005));
+    const W0 = state.printing ? Math.max(0, ia - 11) : 0, W1 = state.printing ? Math.min(V.periods.length - 1, ia + 4) : V.periods.length - 1, ia2 = ia - W0;
+    const PP = V.periods.slice(W0, W1 + 1); if (state.printing) mat.forEach(x => { x.vals = x.vals.slice(W0, W1 + 1); });
+    const colT = PP.map((p, i) => mat.reduce((s, x) => s + x.vals[i], 0));
+    let h = '<div class="tbl-wrap"><table class="t"><thead><tr><th style="left:0;z-index:2">Resource</th><th class="n">' + (state.printing ? 'Total (shown)' : 'Total') + '</th>' + PP.map((p, i) => '<th class="n"' + (i === ia2 ? ' style="color:var(--accent)"' : '') + '>' + esc(p.label) + '</th>').join('') + '</tr></thead><tbody>';
+    mat.forEach(x => { h += '<tr><td style="position:sticky;left:0;background:var(--surface-1)">' + esc((x.r.code ? x.r.code + ' · ' : '') + x.r.name) + '</td><td class="n"><b>' + hrs(x.vals.reduce((a, b) => a + b, 0)) + '</b></td>' + x.vals.map((y, i) => '<td class="n"' + (i > ia2 ? ' style="color:var(--text-secondary)"' : '') + '>' + (y > 0.005 ? hrs(y) : '') + '</td>').join('') + '</tr>'; });
+    h += '<tr class="tot"><td style="position:sticky;left:0;background:var(--surface-2)">Total</td><td class="n">' + hrs(colT.reduce((a, b) => a + b, 0)) + '</td>' + colT.map(y => '<td class="n">' + (y > 0.005 ? hrs(y) : '') + '</td>').join('') + '</tr></tbody></table></div>';
+    $('tRD').innerHTML = h;
+    $('tRD').__csv = () => [['Resource ID', 'Resource', 'Total'].concat(V.periods.map(p => p.label))].concat(mat.map(x => [x.r.code, x.r.name, x.vals.reduce((a, b) => a + b, 0).toFixed(2)].concat(x.vals.map(y => y.toFixed(2)))));
+    const w = $('tRD').querySelector('.tbl-wrap'); if (!state.printing) w.scrollLeft = Math.max(0, (ia - 4) * 70);
+    wireTools(v, rr);
+  }
+
+  // ---------- TAB: Period report ----------
+  function tabPeriod(v) {
+    const ia = V.ia, P = V.periods, cp = P[ia], pp = P[ia - 1], np = P[ia + 1], W = V.W || 1, cut = V.ds.ddCut, S = V.R.S;
+    const sr = (arr, a, b) => ENG.sumRange(V.R, arr, a, b);
+    const thisPl = sr(S.pW, cp.s, cut) / W, thisAc = sr(S.aW, cp.s, cut) / W;
+    const lastPl = pp ? sr(S.pW, pp.s, pp.e + 1) / W : null, lastAc = pp ? sr(S.aW, pp.s, pp.e + 1) / W : null;
+    const nextPl = np ? sr(S.pW, np.s, np.e + 1) / W : null, nextFc = np ? sr(S.fW, np.s, np.e + 1) / W : null;
+    const labThis = sr(S.acL, cp.s, cut), costThis = sr(S.acC, cp.s, cut);
+    const inP = (p, a, b) => p && p.d >= a && p.d < b;
+    const compl = V.R.acts.filter(a => !a.isLOE && inP(a.aF, cp.s, cut)), started = V.R.acts.filter(a => !a.isLOE && inP(a.aS, cp.s, cut));
+    const plannedFinishThis = V.R.acts.filter(a => !a.isLOE && a.blFinish && a.blFinish.d >= cp.s && a.blFinish.d < cut);
+    const g = granName().toLowerCase();
+    v.innerHTML = '<div class="banner" style="background:var(--accent-soft);color:var(--text-primary)"><div>📅</div><div><b>Reporting ' + g + ':</b> ' + esc(periodTitle(ia).replace(' · data date period', '')) + ' — progress counted up to the data date ' + F(V.ds.dd.d) + (cut - 1 < cp.e ? ' (period still open: ' + (cp.e - cut + 1) + ' day(s) after data date)' : '') + '. Switch Week / Month / Quarter / Year above.</div></div>' +
+      '<div class="kpis">' + kpi('This ' + g + ' planned', pct(thisPl, 2)) + kpi('This ' + g + ' actual', pct(thisAc, 2)) + kpi('This ' + g + ' variance', (thisAc - thisPl >= 0 ? '+' : '') + pct(thisAc - thisPl, 2), '', cls(thisAc - thisPl)) + kpi('Last ' + g + ' actual', pct(lastAc, 2), 'planned ' + pct(lastPl, 2)) + kpi('Next ' + g + ' planned (BL)', pct(nextPl, 2), 'forecast ' + pct(nextFc, 2)) + kpi('Labour hrs this ' + g, hrs(labThis)) + kpi('Cost this ' + g, money(costThis)) + kpi('Completed this ' + g, compl.length, started.length + ' started · ' + plannedFinishThis.length + ' planned to finish') + '</div>' +
+      '<div class="grid g2">' + card('cPP', granName() + 'ly progress – planned vs actual (% of total weight)', 'Hover for values') + card('tPS', granName() + 'ly progress register', 'Per period and cumulative · the open data-date period is measured up to the data date', csvBtn('tPS', granAdj() + '_progress')) + '</div>' +
+      '<div class="grid g2 pr-stack" style="margin-top:14px">' + card('tLA', 'Look-ahead – in progress + starting within the next ' + state.lookahead + ' days', 'Dates from the current schedule', '<select id="laSel">' + [14, 21, 28, 42, 60, 90].map(d => '<option value="' + d + '"' + (d === state.lookahead ? ' selected' : '') + '>' + d + ' days</option>').join('') + '</select>' + searchBox('tLA') + csvBtn('tLA', 'lookahead')) + card('tCP', 'Completed this ' + g, compl.length + ' activities', csvBtn('tCP', 'completed_this_period')) + '</div>';
+    periodBars($('cPP'), false);
+    // register
+    const cpw = cum(V.b.pW), caw = cum(V.b.aW);
+    const reg = P.map((p, i) => ({ i, p, pl: i === ia ? thisPl : V.b.pW[i] / W, ac: i <= ia ? V.b.aW[i] / W : null, cpl: i === ia ? V.K.planned : cpw[i] / W, cac: i <= ia ? caw[i] / W : null, lab: V.b.acL[i], cost: V.b.acC[i] })).filter(r => r.i <= ia && (!state.printing || r.i > ia - 12)).reverse();
+    table($('tPS'), [
+      { k: 'i', h: granName(), sv: r => r.i, f: r => esc(r.p.label) + (r.i === ia ? ' ●' : ''), text: r => r.p.label },
+      { k: 'pl', h: 'Planned %', n: 1, f: r => pct(r.pl, 2) }, { k: 'ac', h: 'Actual %', n: 1, f: r => pct(r.ac, 2) },
+      { k: 'v', h: 'Var', n: 1, sv: r => r.ac - r.pl, f: r => '<span class="' + cls(r.ac - r.pl) + '">' + pct(r.ac - r.pl, 2) + '</span>', text: r => (r.ac - r.pl) },
+      { k: 'cpl', h: 'Cum planned', n: 1, f: r => pct(r.cpl) }, { k: 'cac', h: 'Cum actual', n: 1, f: r => pct(r.cac) },
+      { k: 'cv', h: 'Cum var', n: 1, sv: r => r.cac - r.cpl, f: r => '<span class="' + cls(r.cac - r.cpl) + '">' + pct(r.cac - r.cpl) + '</span>', text: r => r.cac - r.cpl },
+      { k: 'lab', h: 'Labour hrs', n: 1, f: r => hrs(r.lab) }, { k: 'cost', h: 'Actual cost', n: 1, f: r => money(r.cost) }
+    ], reg, { maxH: 330 });
+    $('laSel').onchange = e => { state.lookahead = +e.target.value; tabPeriod(v); };
+    const la = V.R.acts.filter(a => !a.isLOE && a.status !== 'TK_Complete' && (a.status === 'TK_Active' || (a.eS && a.eS.d < cut + state.lookahead)));
+    const laCols = [
+      { k: 'code', h: 'Activity ID' }, { k: 'name', h: 'Activity name', wrap: 1 }, { k: 'u', h: DIMLABEL.unit, f: r => esc(r._dv.unit), text: r => r._dv.unit, sv: r => r._dv.unit },
+      { k: 'st', h: 'Status', f: r => ST[r.status], text: r => ST[r.status], sv: r => r.status },
+      { k: 's', h: 'Start', sv: r => r.start && r.start.d, f: r => F(r.start && r.start.d) + (r.aS ? ' A' : ''), text: r => F(r.start && r.start.d) },
+      { k: 'f', h: 'Finish', sv: r => r.finish && r.finish.d, f: r => F(r.finish && r.finish.d), text: r => F(r.finish && r.finish.d) },
+      { k: 'pct', h: '% done', n: 1, f: r => pct(r.pct, 0) },
+      { k: 'tf', h: 'TF (d)', n: 1, f: r => r.tf == null ? '—' : '<span class="' + (r.tf < 0 ? 'bad' : '') + '">' + (+r.tf.toFixed(1)) + '</span>', text: r => r.tf }
+    ];
+    const rr = { tLA: () => table($('tLA'), laCols, la, { sortKey: 's', maxH: 420, limit: state.printing ? 18 : 600 }) }; rr.tLA();
+    table($('tCP'), [{ k: 'code', h: 'Activity ID' }, { k: 'name', h: 'Activity name', wrap: 1 }, { k: 'u', h: DIMLABEL.unit, f: r => esc(r._dv.unit), text: r => r._dv.unit }, { k: 'af', h: 'Actual finish', sv: r => r.aF.d, f: r => F(r.aF.d), text: r => F(r.aF.d) }, { k: 'fv', h: 'Var vs BL (wd)', n: 1, f: r => '<span class="' + cls(r.finVar) + '">' + sdays(r.finVar) + '</span>', text: r => r.finVar }], compl, { sortKey: 'af', maxH: 420, limit: state.printing ? 18 : 600 });
+    wireTools(v, rr);
+  }
+
+  // ---------- TAB: Data & settings ----------
+  function tabData(v) {
+    const ds = state.ds; const all = ENG.compute(ds, { filter: () => true, basis: state.basis, dims: state.dims, groupKey: 'unit' }).K;
+    const opts = ds.codeTypeNames.map(n => '<option value="c:' + esc(n) + '">Activity code: ' + esc(n) + '</option>').join('') + [1, 2, 3, 4].map(l => '<option value="w:' + l + '">WBS level ' + l + '</option>').join('');
+    const curVal = d => d.kind === 'wbs' ? 'w:' + d.level : 'c:' + d.types[0];
+    const fbVal = d => d.kind === 'code' && d.types[1] ? 'c:' + d.types[1] : '';
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    v.innerHTML = '<div class="grid g2">' +
+      '<div class="card"><h3>Loaded files &amp; project roles</h3><div class="hint">You can load several XER files at once: the update(s) plus the baseline. Files stay in this browser until you clear them.</div>' +
+      '<div class="tbl-wrap" style="margin:8px 0"><table class="t"><thead><tr><th>File</th><th>Project</th><th>Data date</th><th class="n">Activities</th><th>Role</th><th></th></tr></thead><tbody>' +
+      state.projects.map(p => '<tr><td>' + esc(p.file) + '</td><td>' + esc(p.name) + ' <span style="color:var(--text-muted)">#' + p.id + '</span></td><td>' + F(p.dd && p.dd.d) + '</td><td class="n">' + p.nTasks + '</td><td>' + (p.key === state.curKey ? '<span class="pill bg-good">Current update</span>' : ds.blP && p.key === ds.blP.key ? '<span class="pill bg-warn">Baseline</span>' : '') + '</td><td><button class="btn sm" data-rm="' + esc(p.file) + '">Remove file</button></td></tr>').join('') +
+      '</tbody></table></div>' +
+      '<div class="kv"><div>Current update</div><div><select id="selCur">' + state.projects.map(p => '<option value="' + esc(p.key) + '"' + (p.key === state.curKey ? ' selected' : '') + '>' + esc(p.name + ' · ' + F(p.dd && p.dd.d) + ' · ' + p.file) + '</option>').join('') + '</select></div>' +
+      '<div>Baseline</div><div><select id="selBL"><option value="auto">Automatic' + (ds.blP && state.blKey === 'auto' ? ' (' + esc(ds.blP.name) + ')' : state.blKey === 'auto' ? ' (none found → Planned dates)' : '') + '</option><option value="none">None – use Planned dates of update</option>' + state.projects.filter(p => p.key !== state.curKey).map(p => '<option value="' + esc(p.key) + '"' + (p.key === state.blKey ? ' selected' : '') + '>' + esc(p.name + ' · ' + F(p.dd && p.dd.d) + ' · ' + p.file) + '</option>').join('') + '</select></div>' +
+      '<div>Baseline source</div><div>' + esc(ds.blSource) + (ds.blP ? ' · ' + ds.noBL + ' activities not found in baseline (matched by Activity ID)' : '') + '</div>' +
+      '<div>Baseline reference in XER</div><div>' + (ds.cur.baseRef ? 'project #' + ds.cur.baseRef + (state.projects.some(p => p.id === ds.cur.baseRef) ? ' (loaded)' : ' (<b class="warnc">not included in the file</b>)') : '—') + '</div></div>' +
+      '<div style="margin-top:12px;display:flex;gap:8px"><button class="btn" id="addMore">+ Add XER file(s)</button><button class="btn" id="clearAll">Clear all data</button></div></div>' +
+      '<div class="card"><h3>Dashboard settings</h3><div class="hint">Filters map to activity codes (auto-detected). A fallback code is used when the main code is blank (e.g. T&amp;C activities coded per villa separately).</div><div class="kv" style="margin-top:8px">' +
+      DIMKEYS.map(k => '<div>' + DIMLABEL[k] + '</div><div style="display:flex;gap:6px;flex-wrap:wrap"><select data-dim="' + k + '">' + opts + '</select><select data-fb="' + k + '"><option value="">— no fallback —</option>' + ds.codeTypeNames.map(n => '<option value="c:' + esc(n) + '">' + esc(n) + '</option>').join('') + '</select></div>').join('') +
+      '<div>Week ends on</div><div><select id="weSel"><option value="auto">Auto (day before data date: ' + days[ENG.dow(ds.ddCut - 1)] + ')</option>' + days.map((d, i) => '<option value="' + i + '"' + (String(state.weekEnd) === String(i) ? ' selected' : '') + '>' + d + '</option>').join('') + '</select></div>' +
+      '<div>Currency symbol</div><div><input type="text" id="symIn" value="' + esc(sym()) + '" placeholder="none" style="width:90px"> <span class="hint">optional – leave empty for no sign (file currency: ' + esc(ds.currency || '—') + ')</span></div>' +
+      '<div>Progress weight basis</div><div>' + basisLabel() + ' (change in the top bar)</div></div>' +
+      '<div style="margin-top:10px"><button class="btn sm" id="resetDims">Re-detect filter mapping</button></div></div></div>' +
+      '<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Reconciliation with P6 (whole project, no filters)</h3><div class="hint">Use this to check the dashboard against P6 column totals.</div><div class="tbl-wrap"><table class="t"><tbody>' +
+      [['Data date', F(ds.dd.d) + ' ' + String(Math.floor(ds.dd.h)).padStart(2, '0') + ':' + String(Math.round((ds.dd.h % 1) * 60)).padStart(2, '0')], ['Activities (excl. LOE/WBS summary)', all.total], ['Completed / In progress / Not started', all.completed + ' / ' + all.inprog + ' / ' + all.notstarted],
+      ['Baseline total cost (BAC)', moneyFull(all.BAC)], ['Budgeted total cost (update)', moneyFull(all.budget)], ['Actual total cost', moneyFull(all.AC)], ['Remaining total cost', moneyFull(all.ETC)], ['At completion total cost', moneyFull(all.EAC)],
+      ['Baseline labour units', hrs(all.labBL)], ['Actual labour units', hrs(all.labAct)], ['Remaining labour units', hrs(all.labRem)],
+      ['Baseline / actual / remaining nonlabour units', hrs(all.eqBL) + ' / ' + hrs(all.eqAct) + ' / ' + hrs(all.eqRem)],
+      ['Baseline start → finish', F(all.blStart) + ' → ' + F(all.blFinish)], ['Current start → finish', F(all.start) + ' → ' + F(all.fcstFinish)],
+      ['Project scheduled finish (P6 field)', F(ENG.pd(ds.cur.proj.scd_end_date) && ENG.pd(ds.cur.proj.scd_end_date).d)]
+      ].map(r => '<tr><td>' + r[0] + '</td><td class="n"><b>' + r[1] + '</b></td></tr>').join('') + '</tbody></table></div></div>' +
+      '<div class="card"><h3>How the numbers are calculated</h3><dl class="def">' +
+      '<dt>Planned %</dt><dd>Each activity’s weight spread over its baseline start→finish on its own P6 calendar (working hours, holidays respected); summed up to the data date ÷ total weight.</dd>' +
+      '<dt>Actual %</dt><dd>Σ weight × activity % complete ÷ total weight. % complete follows the activity’s P6 type (Duration, Physical or Units). LOE and WBS-summary activities are excluded.</dd>' +
+      '<dt>Weight basis</dt><dd>Cost = baseline budgeted cost · Labour = baseline labour hours · Duration = baseline original duration · Equal = 1 per activity (milestones 0).</dd>' +
+      '<dt>Actual / forecast curves</dt><dd>Earned progress is spread from actual start to actual finish (or the data date); remaining work is spread over the remaining early dates.</dd>' +
+      '<dt>Earned value</dt><dd>PV = baseline cost time-phased to the data date; EV = BAC × % complete; AC = actual cost (regular + overtime); ETC = P6 remaining cost; EAC = AC + ETC.</dd>' +
+      '<dt>Finish variance</dt><dd>Baseline finish − forecast/actual finish in working days of the activity (or project) calendar. Negative = late, like P6’s “Variance – BL Project Finish Date”.</dd>' +
+      '<dt>Critical</dt><dd>Open activities with total float ≤ 0 (P6 “Total float ≤ 0” critical definition).</dd>' +
+      '<dt>Baseline matching</dt><dd>Activities and resource assignments of the baseline project are matched by Activity ID (+ resource).</dd></dl></div></div>';
+    v.querySelectorAll('[data-dim]').forEach(s => { s.value = curVal(state.dims[s.dataset.dim]); });
+    v.querySelectorAll('[data-fb]').forEach(s => { s.value = fbVal(state.dims[s.dataset.fb]); });
+    const onDim = () => {
+      DIMKEYS.forEach(k => {
+        const a = v.querySelector('[data-dim="' + k + '"]').value, b = v.querySelector('[data-fb="' + k + '"]').value;
+        state.dims[k] = a.startsWith('w:') ? { kind: 'wbs', level: +a.slice(2), label: DIMLABEL[k] } : { kind: 'code', types: [a.slice(2)].concat(b && b.slice(2) !== a.slice(2) ? [b.slice(2)] : []), label: DIMLABEL[k] };
+      });
+      LS.set('dims', state.dims); state.filters = { unit: [], floor: [], disc: [], phase: [] }; applyDims(); render();
+    };
+    v.querySelectorAll('[data-dim],[data-fb]').forEach(s => s.onchange = onDim);
+    $('resetDims').onclick = () => { LS.set('dims', null); state.dims = ENG.guessDims(ds); state.filters = { unit: [], floor: [], disc: [], phase: [] }; applyDims(); render(); };
+    $('weSel').value = String(state.weekEnd); $('weSel').onchange = e => { state.weekEnd = e.target.value; LS.set('weekEnd', state.weekEnd); render(); };
+    $('symIn').onchange = e => { state.curSym = e.target.value; LS.set('sym2', state.curSym); render(); };
+    $('selCur').onchange = e => { state.curKey = e.target.value; LS.set('curKey', state.curKey); buildDS(); };
+    $('selBL').value = state.blKey; $('selBL').onchange = e => { state.blKey = e.target.value; buildDS(); };
+    $('addMore').onclick = () => $('fileIn').click();
+    $('clearAll').onclick = async () => { if (!confirm('Remove all loaded XER files from this browser?')) return; state.files = []; await saveFiles(); state.projects = []; state.ds = null; render(); };
+    v.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { state.files = state.files.filter(f => f.name !== b.dataset.rm); await saveFiles(); if (state.files.length) loadProjects(true); else { state.projects = []; state.ds = null; render(); } });
+  }
+
+  // ---------- loading overlay ----------
+  function showLoading(t) { $('loading').querySelector('div').textContent = t; $('loading').classList.remove('hidden'); }
+  function hideLoading() { $('loading').classList.add('hidden'); }
+
+  // ---------- init ----------
+  function init() {
+    const th = LS.get('theme', null); if (th) document.documentElement.dataset.theme = th;
+    $('themeBtn').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; LS.set('theme', t); if (state.ds) renderTab(); };
+    $('printBtn').onclick = () => printAll();
+    CH.opts.values = LS.get('values', true); const vb = $('valBtn'); const vtxt = () => { vb.textContent = CH.opts.values ? '🏷 Values: On' : '🏷 Values: Off'; vb.classList.toggle('on', CH.opts.values); };
+    vtxt(); vb.onclick = () => { CH.opts.values = !CH.opts.values; LS.set('values', CH.opts.values); vtxt(); if (state.ds) renderTab(); };
+    $('loadBtn').onclick = () => $('fileIn').click(); $('emptyLoad').onclick = () => $('fileIn').click();
+    $('fileIn').onchange = e => { const fl = [...e.target.files]; e.target.value = ''; if (fl.length) addFiles(fl); };
+    document.querySelectorAll('#granSeg button').forEach(b => b.onclick = () => { state.gran = b.dataset.g; LS.set('gran', state.gran); renderHeader(); renderTab(); });
+    $('basisSel').onchange = e => { state.basis = e.target.value; LS.set('basis', state.basis); renderTab(); };
+    $('updSel').onchange = e => { state.curKey = e.target.value; LS.set('curKey', state.curKey); buildDS(); };
+    $('resetF').onclick = () => { state.filters = { unit: [], floor: [], disc: [], phase: [] }; renderHeader(); renderTab(); };
+    document.querySelectorAll('#tabRow button').forEach(b => b.onclick = () => { state.tab = b.dataset.t; LS.set('tab', state.tab); document.querySelectorAll('#tabRow button').forEach(x => x.classList.toggle('on', x === b)); renderTab(); });
+    document.addEventListener('click', closePops);
+    const dz = $('emptyView');
+    ['dragenter', 'dragover'].forEach(ev => window.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(ev => window.addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop' || e.target === dz) dz.classList.remove('over'); }));
+    window.addEventListener('drop', e => { const fl = [...(e.dataTransfer.files || [])]; if (fl.length) addFiles(fl); });
+    render();
+    loadSaved().then(files => { if (files && files.length && !state.files.length) { state.files = files; showLoading('Restoring last loaded file…'); setTimeout(() => { try { loadProjects(true); } catch (e) { console.error(e); } hideLoading(); }, 20); } });
+  }
+  window.P6DASH = { state, addText(name, text) { state.files.push({ name, text }); loadProjects(true); }, get V() { return V; } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+</body>
+</html>
